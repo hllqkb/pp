@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "pp-agent"
+name = "pp50"
 version = "0.1.0"
 description = "The whole code agent. Just 50 lines! One tool, any OpenAI-compatible API, streaming and context compaction included."
 readme = "README.md"

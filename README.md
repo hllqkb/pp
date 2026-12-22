@@ -44,7 +44,7 @@ LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0.
 ## Let's get started!
 
 ```bash
-uv tool install pp-agent    # or pipx instead of uv tool
+uv tool install pp50    # or pipx instead of uv tool
 pp
 ```
 
@@ -182,7 +182,7 @@ All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.p
 > [!WARNING]
 > **默认就是 bypass permissions！** 命令直接执行，用的是你自己的全部权限，没有沙箱，请在容器里用。想逐条确认就加 `--ask`。
 
-**一行装好！** `uv tool install pp-agent`，再敲 `pp`！没有 uv 就把 `uv tool` 换成 `pipx`！第一次打开有入场动画，选好 API 和模型，再过一遍设置，边改边看效果！
+**一行装好！** `uv tool install pp50`，再敲 `pp`！没有 uv 就把 `uv tool` 换成 `pipx`！第一次打开有入场动画，选好 API 和模型，再过一遍设置，边改边看效果！
 
 界面都在 `pp_ui.py` 里，另外 1,853 行，用到 `rich` 和 `prompt_toolkit` 两个包。可有可无，只拿 `pp.py` 一个文件也照样能用！
 
