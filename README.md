@@ -40,7 +40,7 @@ Models got smart. So stop telling them how to work!
 ![Lines of code and packages installed, pp against eight other agent projects](https://raw.githubusercontent.com/hllqkb/pp/main/assets/compare.svg)
 
 <sub>Counted on 2026-12-22 from PyPI: mini-swe-agent 3.1.0, smolagents 1.26.1, AutoGen 0.7.5 (agentchat + core), Aider 0.86.2,
-LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py`, without the optional `pp_ui.py` (1,853 lines). They also do far more than `pp`.</sub>
+LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py` on its own. Installed as `pp50`, it comes with the optional `pp_ui.py` (1,853 lines) and 6 packages. The others also do far more than `pp`.</sub>
 
 ## Let's get started!
 
@@ -62,7 +62,7 @@ uv tool upgrade pp50  # get the newest one
 ```
 
 Only the 50 lines, with nothing to install? Save [`pp.py`](https://github.com/hllqkb/pp/blob/main/pp.py), and `PP_KEY=sk-... python3 pp.py` is all you need!
-The package brings the same 50 lines, plus the looks and the two libraries that draw them.
+The package brings the same 50 lines, plus the looks and the libraries that draw them.
 
 ## Any model! You choose!
 

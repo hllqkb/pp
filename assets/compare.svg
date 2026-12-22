@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 598" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" role="img" aria-label="Lines of code and packages installed: pp 50 lines and 0 packages, against 5,851 to 145,851 lines and 11 to 133 packages for eight other agent projects">
 <rect x=".5" y=".5" width="999" height="597" rx="14" fill="#f6f1e7" stroke="#ddd3c2"/>
 <text x="36" y="52" font-size="26" font-weight="700" fill="#22201c">How much agent do you need around the model?</text>
-<text x="36" y="80" font-size="15" fill="#6b665c">Python code you get from a plain install, drawn to scale</text>
+<text x="36" y="80" font-size="15" fill="#6b665c">Python code of each agent, drawn to scale. pp is pp.py on its own</text>
 <text x="210" y="136" font-size="13" font-weight="600" fill="#6b665c">Lines of code</text>
 <text x="964" y="136" font-size="13" font-weight="600" fill="#6b665c" text-anchor="end">Packages installed</text>
 <line x1="36" x2="964" y1="148" y2="148" stroke="#ddd3c2"/>
