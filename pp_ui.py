@@ -267,6 +267,7 @@ class Talk:
         self.hint, self.where, self.full = "", "", "0%"
 
     def measure(self) -> None:
+        weigh()
         self.full = full()
 
     def start(self) -> None:
@@ -481,10 +482,13 @@ def ask(messages: list[dict], tool_choice: str = "auto", run=pp.ask) -> dict:
     page.busy("Thinking" if tool_choice == "auto" else "Summing up")
     page.model, page.said = True, ""
     try:
+        requests = len(pp.usage)
         with talk.work():
             reply = send(messages, tool_choice, run)
         if tool_choice == "none":  # /resume still has the whole chat, the short one goes on under a new name
             chat = a_name()
+        elif len(pp.usage) > requests:
+            weigh(pp.usage[-1].get("prompt_tokens") or 0)
         return reply
     finally:
         page.model = False
@@ -623,6 +627,19 @@ def apart(command: list[str], **more) -> subprocess.Popen:
                 groups.remove(p.pid)
     return p
 
+def shorter(focus: str = "", run=pp.compact) -> None:
+    """Like Claude Code: the model also hears which files it changed last, and where the whole chat is."""
+    whole = f"{CHATS}/{chat}"
+    run(focus)
+    files = {path for turn in turns for path in turn["files"] if os.path.isfile(path)}
+    if files:
+        last = sorted(files, key=os.path.getmtime, reverse=True)[:5]
+        pp.messages[1]["content"] += "\n\nFiles you changed last, read them again if you need them: " + ", ".join(last)
+    if os.path.isfile(whole):
+        pp.messages[1]["content"] += f"\n\nIf a detail is missing, the whole chat before this is in {whole} (JSON)."
+    weigh()
+
+pp.compact = shorter
 pp.ask, pp.bash, pp.input = ask, bash, yes_or_no  # the same, but you see what is going on
 pp.sp, pp.time = types.SimpleNamespace(run=apart, DEVNULL=subprocess.DEVNULL), types.SimpleNamespace(sleep=nap)
 
@@ -1523,9 +1540,8 @@ def use(name: str, model: str, effort: str = "auto", context: int = 0, keep: boo
         pp.options["thinking"] = {"type": "disabled"}
     elif effort != "auto":
         pp.options["reasoning_effort"] = effort
-    if not OWN_LIMIT:  # half the window, because pp only estimates
-        os.environ["PP_COMPACT"] = str(min(367_000, (context or 128_000) // 2))
     now.update(api=name, model=model, effort=effort, context=context, env=ENV_SAYS)
+    weigh()
     if keep:
         write("apis.json", {**settings(), "use": now})
 
@@ -1625,11 +1641,33 @@ def usage(_: str) -> None:
     if cost:
         note(f"Cost      ${cost:.4f}")
 
-def limit() -> int:
-    return int(os.getenv("PP_COMPACT", 367_000))
+counted = (0, 0)  # the last real count: size of the chat in bytes, tokens
 
-def full() -> str:  # counted like pp.py does it, so 100% is where it compacts
-    return f"{len(str(pp.messages[2:]).encode()) / 3 / limit():.0%}"
+def limit() -> int:
+    """Like Claude Code: at 367K of a 1M window, 33K before the end of a smaller one. A tiny one gets half."""
+    window = now.get("context") or 128_000
+    return int(OWN_LIMIT or max(window // 2, min(400_000, window) - 33_000))
+
+def size() -> int:
+    return len(str(pp.messages[2:]).encode())
+
+def tokens() -> int:
+    """What the server counted, and a guess (bytes / 3) for all that came after."""
+    then, real = counted if counted[0] <= size() else (0, 0)  # a shorter chat: the count is of no use
+    return real + (size() - then) // 3
+
+def weigh(real: int = 0) -> None:
+    """pp.py only guesses. Move its limit by what the guess is off, so that it compacts at the real one."""
+    global counted
+    if real:
+        counted = size(), real
+    elif counted[0] > size():
+        counted = 0, 0
+    off = counted[1] - counted[0] // 3
+    os.environ["PP_COMPACT"] = str(max(limit() // 4, limit() - off))
+
+def full() -> str:
+    return f"{tokens() / limit():.0%}"
 
 def branch() -> str:
     try:

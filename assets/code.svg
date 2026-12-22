@@ -1022,13 +1022,13 @@
 <text x="132.2" y="682.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">=</text>
 <text x="147.8" y="682.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">(</text>
 <text x="155.6" y="682.5" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
-<text x="163.4" y="682.5" fill="#93b267" textLength="787.8" xml:space="preserve">Stop. Sum up our work for yourself, with exact names and numbers: all I asked or ruled out, files and</text>
+<text x="163.4" y="682.5" fill="#93b267" textLength="787.8" xml:space="preserve">Stop. Sum up our work for yourself, exact names, numbers: 1 goals 2 key ideas 3 files, code 4 errors,</text>
 <text x="959.0" y="682.5" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
 <text x="46" y="702.0" fill="#6b665c" text-anchor="end">33</text>
 <text x="155.6" y="702.0" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
-<text x="163.4" y="702.0" fill="#93b267" textLength="702.0" xml:space="preserve">code that matter, errors and fixes, what is done and checked, what is left, the next step.</text>
-<text x="873.2" y="702.0" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
-<text x="881.0" y="702.0" fill="#ece5d6" textLength="7.8" xml:space="preserve">)</text>
+<text x="163.4" y="702.0" fill="#93b267" textLength="756.6" xml:space="preserve">fixes 5 solved, checked 6 all I said before, limits word for word 7 to do 8 work now 9 next step.</text>
+<text x="927.8" y="702.0" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
+<text x="935.6" y="702.0" fill="#ece5d6" textLength="7.8" xml:space="preserve">)</text>
 <text x="46" y="721.5" fill="#6b665c" text-anchor="end">34</text>
 <text x="93.2" y="721.5" fill="#ece5d6" textLength="31.2" xml:space="preserve">done</text>
 <text x="132.2" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">=</text>
@@ -1039,44 +1039,44 @@
 <text x="202.4" y="721.5" fill="#93b267" textLength="7.8" xml:space="preserve">}</text>
 <text x="210.2" y="721.5" fill="#93b267" textLength="15.6" xml:space="preserve">\n</text>
 <text x="225.8" y="721.5" fill="#93b267" textLength="15.6" xml:space="preserve">\n</text>
-<text x="241.4" y="721.5" fill="#93b267" textLength="93.6" xml:space="preserve">Done so far:</text>
-<text x="335.0" y="721.5" fill="#93b267" textLength="15.6" xml:space="preserve">\n</text>
-<text x="350.6" y="721.5" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
-<text x="366.2" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">+</text>
-<text x="381.8" y="721.5" fill="#ece5d6" textLength="23.4" xml:space="preserve">ask</text>
-<text x="405.2" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">(</text>
-<text x="413.0" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">[</text>
-<text x="420.8" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">*</text>
-<text x="428.6" y="721.5" fill="#ece5d6" textLength="62.4" xml:space="preserve">messages</text>
-<text x="491.0" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">,</text>
-<text x="506.6" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">{</text>
-<text x="514.4" y="721.5" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
-<text x="522.2" y="721.5" fill="#93b267" textLength="31.2" xml:space="preserve">role</text>
-<text x="553.4" y="721.5" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
-<text x="561.2" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">:</text>
-<text x="576.8" y="721.5" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
-<text x="584.6" y="721.5" fill="#93b267" textLength="31.2" xml:space="preserve">user</text>
-<text x="615.8" y="721.5" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
-<text x="623.6" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">,</text>
-<text x="639.2" y="721.5" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
-<text x="647.0" y="721.5" fill="#93b267" textLength="54.6" xml:space="preserve">content</text>
-<text x="701.6" y="721.5" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
-<text x="709.4" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">:</text>
-<text x="725.0" y="721.5" fill="#ece5d6" textLength="31.2" xml:space="preserve">want</text>
-<text x="764.0" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">+</text>
-<text x="779.6" y="721.5" fill="#ece5d6" textLength="39.0" xml:space="preserve">focus</text>
-<text x="818.6" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">}</text>
-<text x="826.4" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">]</text>
-<text x="834.2" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">,</text>
-<text x="849.8" y="721.5" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
-<text x="857.6" y="721.5" fill="#93b267" textLength="31.2" xml:space="preserve">none</text>
-<text x="888.8" y="721.5" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
-<text x="896.6" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">)</text>
-<text x="904.4" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">[</text>
-<text x="912.2" y="721.5" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
-<text x="920.0" y="721.5" fill="#93b267" textLength="54.6" xml:space="preserve">content</text>
-<text x="974.6" y="721.5" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
-<text x="982.4" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">]</text>
+<text x="241.4" y="721.5" fill="#93b267" textLength="85.8" xml:space="preserve">Go on from:</text>
+<text x="327.2" y="721.5" fill="#93b267" textLength="15.6" xml:space="preserve">\n</text>
+<text x="342.8" y="721.5" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
+<text x="358.4" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">+</text>
+<text x="374.0" y="721.5" fill="#ece5d6" textLength="23.4" xml:space="preserve">ask</text>
+<text x="397.4" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">(</text>
+<text x="405.2" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">[</text>
+<text x="413.0" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">*</text>
+<text x="420.8" y="721.5" fill="#ece5d6" textLength="62.4" xml:space="preserve">messages</text>
+<text x="483.2" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">,</text>
+<text x="498.8" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">{</text>
+<text x="506.6" y="721.5" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
+<text x="514.4" y="721.5" fill="#93b267" textLength="31.2" xml:space="preserve">role</text>
+<text x="545.6" y="721.5" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
+<text x="553.4" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">:</text>
+<text x="569.0" y="721.5" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
+<text x="576.8" y="721.5" fill="#93b267" textLength="31.2" xml:space="preserve">user</text>
+<text x="608.0" y="721.5" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
+<text x="615.8" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">,</text>
+<text x="631.4" y="721.5" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
+<text x="639.2" y="721.5" fill="#93b267" textLength="54.6" xml:space="preserve">content</text>
+<text x="693.8" y="721.5" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
+<text x="701.6" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">:</text>
+<text x="717.2" y="721.5" fill="#ece5d6" textLength="31.2" xml:space="preserve">want</text>
+<text x="756.2" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">+</text>
+<text x="771.8" y="721.5" fill="#ece5d6" textLength="39.0" xml:space="preserve">focus</text>
+<text x="810.8" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">}</text>
+<text x="818.6" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">]</text>
+<text x="826.4" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">,</text>
+<text x="842.0" y="721.5" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
+<text x="849.8" y="721.5" fill="#93b267" textLength="31.2" xml:space="preserve">none</text>
+<text x="881.0" y="721.5" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
+<text x="888.8" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">)</text>
+<text x="896.6" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">[</text>
+<text x="904.4" y="721.5" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
+<text x="912.2" y="721.5" fill="#93b267" textLength="54.6" xml:space="preserve">content</text>
+<text x="966.8" y="721.5" fill="#93b267" textLength="7.8" xml:space="preserve">&quot;</text>
+<text x="974.6" y="721.5" fill="#ece5d6" textLength="7.8" xml:space="preserve">]</text>
 <text x="46" y="741.0" fill="#6b665c" text-anchor="end">35</text>
 <text x="93.2" y="741.0" fill="#ece5d6" textLength="62.4" xml:space="preserve">messages</text>
 <text x="155.6" y="741.0" fill="#ece5d6" textLength="7.8" xml:space="preserve">[</text>

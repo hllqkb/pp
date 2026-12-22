@@ -29,9 +29,9 @@ def bash(call: dict) -> dict:
     out = out if len(out) < 16000 else f"{out[:8000]}\n... cut ...\n{out[-8000:]}"
     return {"role": "tool", "tool_call_id": call.get("id"), "content": out}
 def compact(focus: str = "") -> None:  # like Claude Code: a summary replaces all but the last step
-    want = ("Stop. Sum up our work for yourself, with exact names and numbers: all I asked or ruled out, files and "
-            "code that matter, errors and fixes, what is done and checked, what is left, the next step. ")
-    done = f"{task}\n\nDone so far:\n" + ask([*messages, {"role": "user", "content": want + focus}], "none")["content"]
+    want = ("Stop. Sum up our work for yourself, exact names, numbers: 1 goals 2 key ideas 3 files, code 4 errors, "
+            "fixes 5 solved, checked 6 all I said before, limits word for word 7 to do 8 work now 9 next step. ")
+    done = f"{task}\n\nGo on from:\n" + ask([*messages, {"role": "user", "content": want + focus}], "none")["content"]
     messages[1:max(i for i, m in enumerate(messages) if m["role"] == "assistant")] = [{"role": "user", "content": done}]
 box = __import__("pp_ui").box if os.isatty(0) and "pp_ui.py" in os.listdir(sys.path[0]) else lambda: input("\npp> ")
 busy, wait, task, usage, you = False, 0, "", [], iter([ONCE]) if ONCE else iter(box, None)
