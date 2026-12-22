@@ -6,6 +6,7 @@ import urllib.error, urllib.request
 import __main__ as pp
 from concurrent.futures import ThreadPoolExecutor
 from typing import NamedTuple
+from pp_start import gist, prompts, spell_out
 
 NORMAL = termios.tcgetattr(0)
 
@@ -490,6 +491,8 @@ def ask(messages: list[dict], tool_choice: str = "auto", run=pp.ask) -> dict:
         page.end()
 
 def send(messages: list[dict], tool_choice: str, run) -> dict:
+    given = messages
+    messages = [signed(m) for m in messages]
     look = [with_pictures(m) for m in messages] if pp.options["model"] not in blind else messages
     try:
         return run(look, tool_choice)
@@ -500,14 +503,14 @@ def send(messages: list[dict], tool_choice: str, run) -> dict:
         if e.code in (400, 413) and re.search(rb"context|too (long|large)|maximum|max_tokens|token limit", why, re.I):
             print()
             note("Too long for this model, so pp makes it shorter.")
-            for m in messages:  # old output is what takes the space
+            for m in given:  # old output is what takes the space
                 if m["role"] == "tool" and len(m["content"]) > 2000:
                     m["content"] = m["content"][:1000] + "\n... cut ...\n" + m["content"][-1000:]
-            if tool_choice == "auto" and sum(m["role"] == "assistant" for m in messages) > 1:
+            if tool_choice == "auto" and sum(m["role"] == "assistant" for m in given) > 1:
                 pp.compact()
                 page.busy("Thinking")
             page.model = True
-            return run(messages, tool_choice)
+            return run([signed(m) for m in given], tool_choice)
         if look == messages or not 399 < e.code < 429:
             raise
         reply = run(messages, tool_choice)  # it works without the pictures
@@ -515,6 +518,13 @@ def send(messages: list[dict], tool_choice: str, run) -> dict:
         print()
         note(f"{pp.options['model']} takes no pictures, so it only knows where the file is.")
         return reply
+
+def signed(message: dict) -> dict:
+    """Google signs the calls of its models and wants that back. No other API knows the field."""
+    if "tool_calls" not in message or "//generativelanguage.googleapis.com" in pp.BASE:
+        return message
+    calls = [{k: v for k, v in call.items() if k != "extra_content"} for call in message["tool_calls"]]
+    return {**message, "tool_calls": calls}
 
 step = []  # what pp did since the last answer of the model, in case you stop it
 
@@ -938,8 +948,10 @@ SYSTEM = pp.messages[0]["content"]
 KNOW_YOURSELF = ("\n\nYou can change how you look and work yourself, when I ask: what I see of your commands (bash), "
                  "their output, thinking, diffs, colors, the model ... `pp /config` lists it all, `pp /config NAME "
                  "CHOICE` changes it, and there are `pp /effort LEVEL` and `pp /model NAME`. Run them with bash, "
-                 "each as a command of its own. I type the same without pp: /config. What is hidden from me, you "
-                 "still see. Your commands have no terminal: if one needs a password, ask me to type !COMMAND. "
+                 "each as a command of its own. I type the same without pp: /config. A prompt I want to keep as "
+                 "/NAME goes into ~/.pp/prompts/NAME.md, $ARGUMENTS in it is what I type after the name. What is "
+                 "hidden from me, you still see. Your commands have no terminal: if one needs a password, ask me "
+                 "to type !COMMAND. "
                  f"Your own code is {os.path.abspath(__file__)}, read it when I ask about pp.")
 PICTURE = re.compile(r"\n+\[Image #(\d+)\] is in (" + re.escape(HOME) + r"/pictures/.+)$", re.M)
 pictures, blind = {}, set()  # {number: file}, and the models that refuse them
@@ -979,6 +991,7 @@ def is_picture(path: str) -> bool:
 
 def attach(text: str) -> str:
     """Say where the pictures of a message are. with_pictures turns that into pictures when it is sent."""
+    text = spell_out(text)
     for path in re.findall(r"(?:^|\s)@(\S+)", text):
         if is_picture(os.path.expanduser(path)):
             text = text.replace("@" + path, f"{path} {picture(os.path.expanduser(path))}", 1)
@@ -1667,20 +1680,28 @@ def at_once(text: str) -> bool:
     page.put("\n")
     return True
 
+def mine() -> dict[str, str]:
+    """Your own commands, without those that pp has already."""
+    return {name: words for name, words in prompts().items() if name not in COMMANDS and name not in ALIAS}
+
 def suggest(text: str) -> list[tuple[str, str]]:
     """The menu of the chat box: commands after /, files after @."""
     if text[:1] == "/" and not re.search(r"\s", text):
         found = sorted((c for c in COMMANDS if text[1:] in c), key=lambda c: not c.startswith(text))
         is_now = {"/model": f", now {now['model']}", "/effort": f", now {now['effort']}"}
-        return [(f"{c:12}{COMMANDS[c][1]}{is_now.get(c, '')}", c) for c in found]
+        own = [(f"{c:11} {gist(words)}", c) for c, words in mine().items() if text[1:] in c]
+        return [(f"{c:12}{COMMANDS[c][1]}{is_now.get(c, '')}", c) for c in found] + own
     word = re.search(r"(?:^|\s)@(\S*)$", text)
     files = sorted((f for f in here() if word[1].lower() in f.lower()), key=len) if word else []
     return [(f, text[:word.start(1)] + f + " ") for f in files[:200]]
 
 def help_me(_: str) -> None:
-    for name, (_, about) in COMMANDS.items():
-        note(f"{name:12}{about}")
+    for name, (_, what) in COMMANDS.items():
+        note(f"{name:12}{what}")
+    for name, words in mine().items():
+        note(f"{name:11} {gist(words)}")
     note("""
+  /NAME       your own prompt, from ~/.pp/prompts/NAME.md or .pp/prompts/NAME.md
   @FILE       find a file
   !COMMAND    run it yourself, pp sees it with your next message. With !! never
   esc         stop, and send what waits. Twice when pp is idle: /undo
@@ -1768,8 +1789,10 @@ pp TASK    do this and exit
 pp -c      go on with the last chat in this folder, or pp -c TASK
 pp -r      choose an older chat
 --ask      ask before each command
+--json     with a TASK, for scripts: the answer, tokens and cost as JSON
 """)
     sys.exit()
+pp.ONCE = spell_out(pp.ONCE)
 chatting = going_on is None and not pp.ONCE and sys.stdout.isatty()
 welcome = chatting and "welcomed" not in settings()
 if chatting and (setting("intro") == "always" or welcome and setting("intro") != "never"):
@@ -1829,8 +1852,8 @@ def box() -> str:
                 elif name in COMMANDS:
                     COMMANDS[name][0](unfold(rest).strip())
                     aside = "" if name in ("/new", "/resume") else aside
-                elif re.fullmatch("/[a-z-]+", name) and not os.path.exists(name):
-                    like = difflib.get_close_matches(name, COMMANDS, 1, 0.5)
+                elif re.fullmatch("/[a-z-]+", name) and name not in mine() and not os.path.exists(name):
+                    like = difflib.get_close_matches(name, [*COMMANDS, *mine()], 1, 0.5)
                     note(f"There is no {name}." + f" Did you mean {like[0]}?" * bool(like))
                     talk.stop()
                     talk.text = text + ("\n" + talk.text if talk.text else "")

@@ -16,9 +16,9 @@ def ask(messages: list[dict], tool_choice: str = "auto") -> dict:  # no [DONE] m
             for key in filter(delta.get, look):  # thinking is dim
                 print("" if reply.get(key) else "\n", look[key] % delta[key], sep="", end="", flush=True)
                 reply[key] = reply.get(key, "") + delta[key]
-            for part in delta.get("tool_calls") or []:  # a call arrives in pieces: glue its arguments together
-                raw.setdefault(part["index"], [part.get("id"), ""])[1] += part["function"].get("arguments") or ""
-    todo = [{"id": i, "type": "function", "function": {"name": "bash", "arguments": a}} for i, a in raw.values()]
+            for bit in delta.get("tool_calls") or []:  # a call arrives in pieces: glue its arguments together
+                raw.setdefault(bit.pop("index", bit.get("id")), [bit, ""])[1] += bit["function"].get("arguments") or ""
+    todo = [{**p, "type": "function", "function": {"name": "bash", "arguments": a}} for p, a in raw.values()]
     return dict(reply, tool_calls=todo) if end.index(b"[DONE]") and [json.loads(a) for _, a in raw.values()] else reply
 def bash(call: dict) -> dict:
     print(f"\n\033[2m$ {(cmd := json.loads(call['function']['arguments'])['command'])}\033[0m", flush=True)
@@ -27,7 +27,7 @@ def bash(call: dict) -> dict:
         p = sp.run(["bash", "-c", cmd], stdin=sp.DEVNULL, stdout=log, stderr=log, preexec_fn=lambda: signal.alarm(300))
         out = open(log.name, errors="replace").read() + f"\n[exit {p.returncode}]"
     out = out if len(out) < 16000 else f"{out[:8000]}\n... cut ...\n{out[-8000:]}"
-    return {"role": "tool", "tool_call_id": call["id"], "content": out}
+    return {"role": "tool", "tool_call_id": call.get("id"), "content": out}
 def compact(focus: str = "") -> None:  # like Claude Code: a summary replaces all but the last step
     want = ("Stop. Sum up our work for yourself, with exact names and numbers: all I asked or ruled out, files and "
             "code that matter, errors and fixes, what is done and checked, what is left, the next step. ")

@@ -40,7 +40,7 @@ Models got smart. So stop telling them how to work!
 ![Lines of code and packages installed, pp against eight other agent projects](https://raw.githubusercontent.com/hllqkb/pp/main/assets/compare.svg)
 
 <sub>Counted on 2026-12-22 from PyPI: mini-swe-agent 3.1.0, smolagents 1.26.1, AutoGen 0.7.5 (agentchat + core), Aider 0.86.2,
-LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py` on its own. Installed as `pp50`, it comes with the optional `pp_ui.py` (1,853 lines) and 6 packages. The others also do far more than `pp`.</sub>
+LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py` on its own. Installed as `pp50`, it comes with the optional `pp_ui.py` (1,876 lines) and 6 packages. The others also do far more than `pp`.</sub>
 
 ## Let's get started!
 
@@ -57,6 +57,7 @@ pp
 pp "fix the tests"    # do one thing, then exit
 pp -c                 # go on with the last chat in this folder
 pp -r                 # choose an older chat
+pp --json "TASK"      # for scripts: the answer, tokens and cost as JSON
 
 uv tool upgrade pp50  # get the newest one
 ```
@@ -83,6 +84,7 @@ The list comes from [models.dev](https://github.com/anomalyco/models.dev), an op
 - **Every edit is a diff!** With `sed`, Python or `cat`, however the model does it: you see the lines, red and green.
 - **Changed your mind? `/undo`!** Your message and its edits are taken back, both or just one!
 - **Just tell it!** "Hide your commands", "think harder", "one status line, please": `pp` changes its own settings!
+- **Your own commands!** "Keep this as /review", and `/review src` is there from now on!
 - **Paste anything!** A picture with `ctrl-v`. Or a long text, one short mark in the box: `[Pasted text #1 +120 lines]`.
 - **Nothing gets lost!** Every step is saved. `pp -c` goes on after a closed window, and `esc` halfway leaves it knowing how far it got.
 - **Always in sight!** The model, how hard it thinks, your git branch, how full the context is, tokens, and the cost if your server reports it.
@@ -103,6 +105,7 @@ The list comes from [models.dev](https://github.com/anomalyco/models.dev), an op
 | `/export` | write the chat to a Markdown file, `/export NAME` says which |
 | `/compact` | sum up a long chat now, `/compact the API changes` says what to keep |
 | `/new` | start over |
+| `/NAME` | your own prompt, from `~/.pp/prompts/NAME.md`, or `.pp/prompts/NAME.md` in this folder. `$ARGUMENTS` in it is what you type after the name |
 | `!COMMAND` | run it yourself, the output goes along with your next message. `!!COMMAND` keeps it from the model |
 | `up`, `ctrl-r` | what you said before, also last week. `ctrl-r` searches it, in all folders |
 | `ctrl-g` | write in your own `$EDITOR` |
@@ -135,7 +138,7 @@ The list comes from [models.dev](https://github.com/anomalyco/models.dev), an op
 
 </details>
 
-All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.py), 1,853 more lines. Optional! `pp.py` works without it!
+All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.py), 1,876 more lines. Optional! `pp.py` works without it!
 [rich](https://github.com/Textualize/rich) draws the answers, [prompt_toolkit](https://github.com/prompt-toolkit/python-prompt-toolkit) the box.
 
 > [!WARNING]
@@ -144,7 +147,7 @@ All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.p
 
 ## The fine print
 
-- `pp` speaks the OpenAI chat format, nothing else, so subscriptions, Bedrock and Vertex do not work. Tried with models of DeepSeek, OpenAI, Anthropic, Google, Moonshot, Zhipu and Alibaba, all through LiteLLM. Something else breaks? Tell us!
+- `pp` speaks the OpenAI chat format, nothing else, so subscriptions, Bedrock and Vertex do not work. Tried with models of DeepSeek, OpenAI, Anthropic, Google, Moonshot, Zhipu and Alibaba through LiteLLM, and directly with Google, Zhipu and ModelScope. Something else breaks? Tell us!
 - For macOS and Linux. Each release is installed and started on Linux, but real chats are tested on macOS only. Not for Windows.
 - Your keys, your chats and what you type are plain text in `~/.pp`, for your user only.
 - Your rules go to the model you chose. The start shows which files.
@@ -165,7 +168,8 @@ All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.p
 - Pictures need a model that can see. Copies are in `~/.pp/pictures`, the last 100. After a `/compact`, the model has the older ones only in words. On Linux, `ctrl-v` needs `wl-paste` or `xclip`.
 - Your keys are in `~/.pp/apis.json`, as plain text that only your user can read. Prefer a password manager? Type `$NAME` for a variable or `!command` for a command that prints the key.
 - Chats are saved as plain text in `~/.pp`, the last 20 per folder. Only your user can open them.
-- Without the menus: `PP_KEY=sk-...` talks to DeepSeek at once, `PP_BASE` is for another address and `PP_MODEL` for another model, `PP_MODEL="deepseek-v4-pro high"` with a thinking level. Scripts without a terminal only know these three.
+- Without the menus: `PP_KEY=sk-...` talks to DeepSeek at once, `PP_BASE` is for another address and `PP_MODEL` for another model, `PP_MODEL="deepseek-v4-pro high"` with a thinking level. Scripts without a terminal take these three, or else the API and model you chose last.
+- `pp --json "TASK"` prints one line: `ok`, `result`, `model`, `seconds`, `requests`, `tokens` and `cost`. All the rest goes to stderr, and the exit code is 1 if it failed. `cost` is `null` if your server does not report it. It needs the installed `pp`, or `python3 pp_start.py`.
 
 </details>
 
@@ -180,14 +184,15 @@ All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.p
 - **敲 `/` 列出所有命令**，`@` 找文件！
 - **改了什么一眼看清！** 每次改文件都有红绿 diff，改坏了就 `/undo`，对话和文件一起退回去！
 - **想改设置直接说！** 「把命令藏起来」「想得深一点」，它自己改！
+- **自己的命令！** 说一句「把这个存成 /review」，以后敲 `/review src` 就行！
 - **随便贴！** `ctrl-v` 贴截图，长文本贴进来只占一行！
 - **丢不了！** 每一步都存盘，关了窗口用 `pp -c` 接着来！
 
 > [!WARNING]
 > **默认就是 bypass permissions！** 命令直接执行，用的是你自己的全部权限，没有沙箱，请在容器里用。想逐条确认就加 `--ask`。
 
-**一行装好！** `uv tool install pp50`，再敲 `pp`！没有 uv 就把 `uv tool` 换成 `pipx`！第一次打开有入场动画，选好 API 和模型，再过一遍设置，边改边看效果！以后 `uv tool upgrade pp50` 就能升级！
+**一行装好！** `uv tool install pp50`，再敲 `pp`！没有 uv 就把 `uv tool` 换成 `pipx`！第一次打开有入场动画，选好 API 和模型，再过一遍设置，边改边看效果！以后 `uv tool upgrade pp50` 就能升级！写脚本用 `pp --json "任务"`，回答、用量、花费一行 JSON 全给你！
 
-界面都在 `pp_ui.py` 里，另外 1,853 行，用到 `rich` 和 `prompt_toolkit` 两个包。可有可无，只拿 `pp.py` 一个文件也照样能用！
+界面都在 `pp_ui.py` 里，另外 1,876 行，用到 `rich` 和 `prompt_toolkit` 两个包。可有可无，只拿 `pp.py` 一个文件也照样能用！
 
 MIT licensed.
