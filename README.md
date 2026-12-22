@@ -42,6 +42,26 @@ Models got smart. So stop telling them how to work!
 <sub>Counted on 2026-12-22 from PyPI: mini-swe-agent 3.1.0, smolagents 1.26.1, AutoGen 0.7.5 (agentchat + core), Aider 0.86.2,
 LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py` on its own. Installed as `pp50`, it comes with the optional `pp_ui.py` (1,930 lines) and 6 packages. The others also do far more than `pp`.</sub>
 
+### There is a paper for that!
+
+Microsoft and three universities tested this idea in [Freehand](https://arxiv.org/abs/2612.02442): give the model a shell and let it decide!
+**With the strongest models, it beat Codex, Claude Code and Gemini CLI in all 11 settings! 5.1 points higher on average, at 45% lower cost!**
+
+`pp` believes in the same thing, and does it in 50 lines!
+
+| | Claude Code | Freehand | **pp** |
+|---|---|---|---|
+| Tools | 22 | 1, bash | **1, bash!** |
+| Tokens before your task | about 8,500 | about 350 | **about 100!** |
+| Rules on how to work | many | none | **three words: `Verify your work.`** |
+| Asks before a command | yes, by default | no | **no, or `--ask`** |
+| Time limit of a command | the model picks, up to a maximum | the model picks | 5 minutes |
+| When the chat gets long | sums it up by itself | the model edits its own history | sums it up by itself |
+| Code | closed | 23,168 lines | **50! Or 2,072 with the looks** |
+
+<sub>Those scores are Freehand's, not `pp`'s: `pp` has none to show yet, and is not connected to Freehand. With weaker models the paper found the opposite: there, the harness of the model's own maker won. **So give `pp` the strongest model you have!**
+Tools and tokens of Claude Code and Freehand are from the paper, those of `pp` are for `pp.py` on its own. Freehand is version 0.1.6 from PyPI, all `.py` lines, its interfaces included.</sub>
+
 ## Let's get started!
 
 ```bash
@@ -178,6 +198,20 @@ All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.p
 **整个 code agent，仅仅只有 50 行！** 一个文件！一个工具！一行提示词！零依赖！流式输出、照着 Claude Code 做的上下文压缩、断线自动重试，也都在这 50 行里！
 
 **模型能力拉到最满，给模型的限制降到最少！** 没有规划器，没有路由，没有规则手册，没有步数上限，也不弹权限确认。给它一个 shell 和你的任务，剩下的让模型自己决定！
+
+**这套理念有论文撑腰！** 微软和三所高校的 [Freehand](https://arxiv.org/abs/2612.02442) 也是只给模型一个 shell，其余全放手：用最强的几个模型，11 组对比全部赢过 Codex、Claude Code、Gemini CLI，平均高 5.1 分，还便宜 45%！`pp` 信的是同一件事，只用 50 行！
+
+| | Claude Code | Freehand | **pp** |
+|---|---|---|---|
+| 工具 | 22 个 | 1 个，bash | **1 个，bash！** |
+| 你开口之前先占掉 | 约 8,500 token | 约 350 token | **约 100 token！** |
+| 教模型怎么干活的规矩 | 很多 | 没有 | **就一句：`Verify your work.`** |
+| 执行命令前要你确认 | 默认要 | 不要 | **不要，想要就加 `--ask`** |
+| 单条命令的时限 | 模型定，有上限 | 模型定 | 5 分钟 |
+| 聊长了 | 自动总结 | 模型自己删改历史 | 自动总结 |
+| 代码 | 不开源 | 23,168 行 | **50 行！带界面 2,072 行** |
+
+<sub>成绩是 Freehand 的，不是 `pp` 的：`pp` 还没有自己的跑分，和 Freehand 也没有关系。论文里换成弱一些的模型，结果正好反过来，是模型自家的框架赢，所以**请给 `pp` 配你手上最强的模型！**</sub>
 
 - **模型随便挑！** 三百来家 API，自己的 LiteLLM、Ollama 也行！第一次打开选好就记住，聊到一半也能 `/model` 换！
 - **它干活，你打字！** 输入框一直在，随时插话，下一步就听到！等不及按 `esc` 马上送出，说错了按上键收回！
