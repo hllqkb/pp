@@ -37,18 +37,20 @@ Models got smart. So stop telling them how to work!
 ![Lines of code and packages installed, pp against eight other agent projects](assets/compare.svg)
 
 <sub>Counted on 2026-12-22 from PyPI: mini-swe-agent 3.1.0, smolagents 1.26.1, AutoGen 0.7.5 (agentchat + core), Aider 0.86.2,
-LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py`, without the optional `pp_ui.py` (451 lines). They also do far more than `pp`.</sub>
+LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py`, without the optional `pp_ui.py` (763 lines). They also do far more than `pp`.</sub>
 
 ## Let's get started!
 
 ```bash
 curl -fsSLO "https://raw.githubusercontent.com/hllqkb/pp/main/{pp,pp_ui}.py"
-alias pp="python3 $PWD/pp.py"     # now it works in any folder
-python3 -m pip install rich       # optional: answers in Markdown
+python3 -m venv ~/.pp/venv && ~/.pp/venv/bin/pip install rich prompt_toolkit
+alias pp="~/.pp/venv/bin/python $PWD/pp.py"     # now it works in any folder
 
-pp                                # choose an API and a model, then chat
-pp "fix the tests"                # do one thing, then exit
+pp                    # choose an API and a model, then chat
+pp "fix the tests"    # do one thing, then exit
 ```
+
+Only the 50 lines, with nothing to install? Leave out `pp_ui.py`, and `PP_KEY=sk-... python3 pp.py` is all you need!
 
 ## Any model! You choose!
 
@@ -61,30 +63,48 @@ The list comes from [models.dev](https://github.com/anomalyco/models.dev), an op
 
 ## In the box!
 
-![An answer of pp in Markdown, and its input box](assets/box.svg)
+![pp fixes a bug: the command, the diff, the answer, and the box to type in](assets/box.svg)
 
-The line under the box always shows the model, how hard it thinks, how full the context is, and the cost if your server reports it!
+**Type `/` and every command shows up!** The arrows and enter choose one. `@` finds a file.
+
+- **Every edit is a diff!** However the model changes a file, with `sed`, Python or `cat`, you see the lines, red and green.
+- **Thinking stays out of your way!** You see how long it takes. `ctrl-o` shows it, the last one too.
+- **Always in sight!** The model, how hard it thinks, your git branch, how full the context is, tokens, and the cost if your server reports it.
 
 | In the box | |
 |---|---|
-| `/model` | pick a model from all your APIs, `/model NAME` takes it directly |
+| `/model` | pick a model from all your APIs, then how hard it thinks. `/model NAME` finds it faster |
 | `/login` | connect another API |
 | `/effort` | how hard it thinks, `/effort high` sets it directly |
+| `/config` | your settings, see below |
 | `/usage` | context, tokens, cache hits and cost |
 | `/copy` | copy the last answer |
-| `!COMMAND` | run it yourself, the output goes along with your next message |
 | `/resume` | go on with the last chat in this folder, again for the one before it |
 | `/compact` | sum up a long chat now, `/compact the API changes` says what to keep |
 | `/new` | start over |
-| `tab` | complete a command, a file or a model |
+| `!COMMAND` | run it yourself, the output goes along with your next message |
 | `esc` | stop, `ctrl-c` does it too |
+| `shift-tab` | ask before each command, or not |
+| `ctrl-o` | show or hide the thinking |
+| `ctrl-j` | a new line, `\` and enter does it too |
 | `ctrl-c` twice | exit, `ctrl-d` twice and `/exit` do it too |
-| `?` | all of this |
 
 Type while it works, and your message is sent next!
 
-The box, the commands, the saved chats and the Markdown live in [`pp_ui.py`](pp_ui.py), 451 more lines. Optional! Delete it and `pp` still works!
-The drawing is done by [rich](https://github.com/Textualize/rich).
+**Your taste, your settings!** `/config` remembers them:
+
+| | |
+|---|---|
+| `thinking` | hidden, shown |
+| `diffs` | shown, hidden |
+| `output` of commands | 5 lines, 20 lines, all, hidden |
+| `commands` | no questions, ask me |
+| `status` below the box | full, one line, hidden |
+| `ready`, when `pp` is done | quiet, beep |
+| `colors` | auto, dark, light |
+
+All of this lives in [`pp_ui.py`](pp_ui.py), 763 more lines. Optional! Delete it and `pp` still works!
+[rich](https://github.com/Textualize/rich) draws the answers, [prompt_toolkit](https://github.com/prompt-toolkit/python-prompt-toolkit) the box.
 
 > [!WARNING]
 > **Bypass permissions is on by default!** `pp` runs every command at once, with all the rights you have, and there is no sandbox.
@@ -97,7 +117,8 @@ Rather no questions? `PP_KEY=sk-...` talks to DeepSeek at once, `PP_BASE` is for
 - A command stops after 5 minutes, and very long output is cut in the middle. Servers started with `&` keep running.
 - Near 367,000 tokens, where Claude Code does it on a 1M model, the model writes a summary and goes on from there. Your task and the last step stay word for word. The size is an estimate, and so is the percentage under the box. For smaller models it is half their window, `PP_COMPACT` sets your own size.
 - When the connection drops or the server is busy, `pp` tries again for about two minutes.
-- Which thinking levels work depends on the model and the server. If yours does not know a level, it says so, and `/effort auto` takes it back.
+- `/effort` offers the levels that models.dev lists for your model. The server has the last word: some ignore a level, some refuse it, and `/effort auto` takes it back.
+- Diffs cover the files a command names and the first 3,000 below your folder, up to 100 KB each. In your home folder it is only the files right there.
 - `pp` speaks the OpenAI chat format, nothing else, so subscriptions, Bedrock and Vertex do not work. Tried with models of DeepSeek, OpenAI, Anthropic, Google, Moonshot, Zhipu and Alibaba, all through LiteLLM. Something else breaks? Tell us!
 - Your keys are in `~/.pp/apis.json`, as plain text that only your user can read. Prefer a password manager? Type `$NAME` for a variable or `!command` for a command that prints the key.
 - Chats are saved as plain text in `~/.pp`, the last 20 per folder. Only your user can open them.
@@ -111,8 +132,10 @@ Rather no questions? `PP_KEY=sk-...` talks to DeepSeek at once, `PP_BASE` is for
 
 **默认就是 bypass permissions！** 命令直接执行，用的是你自己的全部权限，没有沙箱，请在容器里用。想逐条确认就加 `--ask`。
 
-输入框下面一直显示模型、思考强度、上下文用了多少！第一次打开先选 API 再选模型，三百来家随便挑，自己的 LiteLLM、Ollama 也行！`/model` 随时换，`/effort` 调思考强度，`/usage` 看用量，`/copy` 复制回答，`!命令` 自己跑一条，`/resume` 接着上次聊，`/compact` 手动压缩，Tab 补全！
+第一次打开先选 API 再选模型，三百来家随便挑，自己的 LiteLLM、Ollama 也行！**敲 `/` 就列出所有命令**，`@` 找文件！改了哪个文件，就用红绿 diff 给你看！思考过程默认收起来，`ctrl-o` 展开！
 
-这些和 Markdown 显示都在 `pp_ui.py` 里，另外 451 行，可有可无，删掉也照样能用。Markdown 要先 `pip install rich`。
+输入框下面一直显示模型、思考强度、git 分支、上下文用了多少！`/model` 换模型，`/effort` 调思考强度，`/usage` 看用量，`/resume` 接着上次聊，`!命令` 自己跑一条，`shift-tab` 切换要不要逐条确认！思考、diff、命令输出、状态栏显示多少，都在 `/config` 里改！
+
+这些都在 `pp_ui.py` 里，另外 763 行，可有可无，删掉也照样能用。它要装 `rich` 和 `prompt_toolkit` 两个包，装法见上面。
 
 MIT licensed.

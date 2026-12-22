@@ -1,14 +1,17 @@
-<svg role="img" aria-label="The first start of pp: choose one of 300 APIs" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 763 284" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="14"><rect width="100%" height="100%" rx="12" fill="#f6f1e7"/>
-<text x="28.8" y="26.5" fill="#22201c" font-weight="700" xml:space="preserve" textLength="33.6">API:</text>
-<text x="45.6" y="46.5" fill="#22201c" opacity=".55" xml:space="preserve" textLength="646.8">My own address: LiteLLM, Ollama, vLLM, anything that speaks the OpenAI format</text>
-<text x="28.8" y="66.5" fill="#22201c" xml:space="preserve" textLength="352.8">&gt; DeepSeek                        deepseek</text>
-<text x="45.6" y="86.5" fill="#22201c" opacity=".55" xml:space="preserve" textLength="352.8">OpenRouter                      openrouter</text>
-<text x="45.6" y="106.5" fill="#22201c" opacity=".55" xml:space="preserve" textLength="319.2">OpenAI                          openai</text>
-<text x="45.6" y="126.5" fill="#22201c" opacity=".55" xml:space="preserve" textLength="344.4">Anthropic                       anthropic</text>
-<text x="45.6" y="146.5" fill="#22201c" opacity=".55" xml:space="preserve" textLength="319.2">Google                          google</text>
-<text x="45.6" y="166.5" fill="#22201c" opacity=".55" xml:space="preserve" textLength="294.0">SpaceXSI                        xai</text>
-<text x="45.6" y="186.5" fill="#22201c" opacity=".55" xml:space="preserve" textLength="302.4">Groq                            groq</text>
-<text x="45.6" y="206.5" fill="#22201c" opacity=".55" xml:space="preserve" textLength="327.6">Mistral                         mistral</text>
-<text x="45.6" y="226.5" fill="#22201c" opacity=".55" xml:space="preserve" textLength="352.8">Together AI                     togetherai</text>
-<text x="28.8" y="246.5" fill="#22201c" opacity=".55" xml:space="preserve" textLength="436.8">302 of 302   type to search   up, down   enter   esc</text>
-<rect x="12.0" y="13" width="2" height="18" fill="#b5432f"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 763 324" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="14"><rect width="100%" height="100%" rx="12" fill="#f6f1e7"/>
+<text x="12.0" y="26.5" fill="#8a8a8a" xml:space="preserve" textLength="739.2">────────────────────────────────────────────────────────────────────────────────────────</text>
+<text x="12.0" y="46.5" fill="#22201c" font-weight="700" xml:space="preserve" textLength="42.0">API ❯</text>
+<text x="62.4" y="46.5" fill="#8a8a8a" xml:space="preserve" textLength="117.6">type to search</text>
+<text x="12.0" y="66.5" fill="#8a8a8a" xml:space="preserve" textLength="739.2">────────────────────────────────────────────────────────────────────────────────────────</text>
+<text x="28.8" y="86.5" fill="#22201c" opacity=".55" xml:space="preserve" textLength="646.8">My own address: LiteLLM, Ollama, vLLM, anything that speaks the OpenAI format</text>
+<text x="12.0" y="106.5" fill="#d75f5f" xml:space="preserve" textLength="352.8">❯ DeepSeek                        deepseek</text>
+<text x="28.8" y="126.5" fill="#22201c" opacity=".55" xml:space="preserve" textLength="352.8">OpenRouter                      openrouter</text>
+<text x="28.8" y="146.5" fill="#22201c" opacity=".55" xml:space="preserve" textLength="319.2">OpenAI                          openai</text>
+<text x="28.8" y="166.5" fill="#22201c" opacity=".55" xml:space="preserve" textLength="344.4">Anthropic                       anthropic</text>
+<text x="28.8" y="186.5" fill="#22201c" opacity=".55" xml:space="preserve" textLength="319.2">Google                          google</text>
+<text x="28.8" y="206.5" fill="#22201c" opacity=".55" xml:space="preserve" textLength="294.0">SpaceXSI                        xai</text>
+<text x="28.8" y="226.5" fill="#22201c" opacity=".55" xml:space="preserve" textLength="302.4">Groq                            groq</text>
+<text x="28.8" y="246.5" fill="#22201c" opacity=".55" xml:space="preserve" textLength="327.6">Mistral                         mistral</text>
+<text x="28.8" y="266.5" fill="#22201c" opacity=".55" xml:space="preserve" textLength="352.8">Together AI                     togetherai</text>
+<text x="28.8" y="286.5" fill="#22201c" opacity=".55" xml:space="preserve" textLength="176.4">302 found, enter, esc</text>
+<rect x="62.4" y="33" width="2" height="18" fill="#b5432f"/></svg>
