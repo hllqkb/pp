@@ -44,7 +44,7 @@ LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0.
 ## Let's get started!
 
 ```bash
-uv tool install git+https://github.com/hllqkb/pp     # or: pipx install git+https://github.com/hllqkb/pp
+uv tool install git+https://github.com/hllqkb/pp    # or pipx instead of uv tool
 pp
 ```
 
