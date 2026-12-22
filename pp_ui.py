@@ -569,6 +569,16 @@ def bash(call: dict, run=pp.bash) -> dict:
         if setting("diffs") == "shown":
             show_changes(changes)
 
+def watch_window(done: threading.Event) -> None:
+    """On Linux input() spins forever when the window closes, and then no signal reaches pp. So look from outside."""
+    window = select.poll()
+    window.register(0, 0)
+    while not done.wait(0.5):
+        if any(how & select.POLLHUP for _, how in window.poll(0)):
+            for group in groups:
+                hit(group, signal.SIGHUP)
+            os._exit(1)
+
 def yes_or_no(question: str) -> str:
     time.sleep(0.2)
     while time.time() - talk.typed < 1 and talk.text:  # do not take what you are typing for the answer
@@ -576,6 +586,8 @@ def yes_or_no(question: str) -> str:
     talk.stop()
     title("❯")
     ring("run it?")
+    answered_it = threading.Event()
+    threading.Thread(target=watch_window, args=[answered_it], daemon=True).start()
     try:
         said = input(question).strip()
         if said.lower() in ("", "y", "yes", "n", "no"):
@@ -583,6 +595,7 @@ def yes_or_no(question: str) -> str:
         talk.say(said)  # more than an answer: no, and pp hears why
         return "n"
     finally:
+        answered_it.set()
         keys(busy=True)
         title("◐")
         page.busy("Running")
@@ -1650,7 +1663,7 @@ def copy(_: str) -> None:
         return note("Nothing to copy.")
     text = said[-1].encode(errors="replace")
     if tool and not os.getenv("SSH_TTY"):
-        subprocess.run([tool] + ["-selection", "clipboard"] * (tool == "xclip"), input=text)
+        subprocess.run([tool] + ["-selection", "clipboard"] * (tool == "xclip"), input=text, start_new_session=True)
     else:  # most terminals copy it for you, also from far away
         tell(f"\033]52;c;{base64.b64encode(text).decode()}\a")
     note(f"Copied {len(said[-1])} characters.")
@@ -1866,6 +1879,9 @@ def box() -> str:
                     talk.text = text
         except KeyboardInterrupt:
             print(f"\n{RED}Interrupted{OFF}")
+            if not is_order(text):  # esc came just before pp got your message
+                talk.stop()
+                talk.text = text + ("\n" + talk.text if talk.text else "")
     turns.append({"text": text, "messages": list(pp.messages), "files": {}, "aside": aside})
     del turns[:-50]
     text, aside, talk.since = attach(text) + aside, "", time.time()

@@ -40,7 +40,7 @@ Models got smart. So stop telling them how to work!
 ![Lines of code and packages installed, pp against eight other agent projects](https://raw.githubusercontent.com/hllqkb/pp/main/assets/compare.svg)
 
 <sub>Counted on 2026-12-22 from PyPI: mini-swe-agent 3.1.0, smolagents 1.26.1, AutoGen 0.7.5 (agentchat + core), Aider 0.86.2,
-LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py` on its own. Installed as `pp50`, it comes with the optional `pp_ui.py` (1,876 lines) and 6 packages. The others also do far more than `pp`.</sub>
+LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py` on its own. Installed as `pp50`, it comes with the optional `pp_ui.py` (1,892 lines) and 6 packages. The others also do far more than `pp`.</sub>
 
 ## Let's get started!
 
@@ -138,7 +138,7 @@ The list comes from [models.dev](https://github.com/anomalyco/models.dev), an op
 
 </details>
 
-All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.py), 1,876 more lines. Optional! `pp.py` works without it!
+All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.py), 1,892 more lines. Optional! `pp.py` works without it!
 [rich](https://github.com/Textualize/rich) draws the answers, [prompt_toolkit](https://github.com/prompt-toolkit/python-prompt-toolkit) the box.
 
 > [!WARNING]
@@ -193,6 +193,6 @@ All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.p
 
 **一行装好！** `uv tool install pp50`，再敲 `pp`！没有 uv 就把 `uv tool` 换成 `pipx`！第一次打开有入场动画，选好 API 和模型，再过一遍设置，边改边看效果！以后 `uv tool upgrade pp50` 就能升级！写脚本用 `pp --json "任务"`，回答、用量、花费一行 JSON 全给你！
 
-界面都在 `pp_ui.py` 里，另外 1,876 行，用到 `rich` 和 `prompt_toolkit` 两个包。可有可无，只拿 `pp.py` 一个文件也照样能用！
+界面都在 `pp_ui.py` 里，另外 1,892 行，用到 `rich` 和 `prompt_toolkit` 两个包。可有可无，只拿 `pp.py` 一个文件也照样能用！
 
 MIT licensed.
