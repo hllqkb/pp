@@ -37,7 +37,7 @@ Models got smart. So stop telling them how to work!
 ![Lines of code and packages installed, pp against eight other agent projects](assets/compare.svg)
 
 <sub>Counted on 2026-12-22 from PyPI: mini-swe-agent 3.1.0, smolagents 1.26.1, AutoGen 0.7.5 (agentchat + core), Aider 0.86.2,
-LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py`, without the optional `pp_ui.py` (763 lines). They also do far more than `pp`.</sub>
+LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py`, without the optional `pp_ui.py` (1,062 lines). They also do far more than `pp`.</sub>
 
 ## Let's get started!
 
@@ -48,6 +48,7 @@ alias pp="~/.pp/venv/bin/python $PWD/pp.py"     # now it works in any folder
 
 pp                    # choose an API and a model, then chat
 pp "fix the tests"    # do one thing, then exit
+pp -c                 # go on with the last chat in this folder
 ```
 
 Only the 50 lines, with nothing to install? Leave out `pp_ui.py`, and `PP_KEY=sk-... python3 pp.py` is all you need!
@@ -68,6 +69,9 @@ The list comes from [models.dev](https://github.com/anomalyco/models.dev), an op
 **Type `/` and every command shows up!** The arrows and enter choose one. `@` finds a file.
 
 - **Every edit is a diff!** However the model changes a file, with `sed`, Python or `cat`, you see the lines, red and green.
+- **Say something while it works!** It hears you at its next step, not when all is done.
+- **Changed your mind? `/undo`!** Your message and its edits are taken back, both or just one!
+- **Show it a picture!** `ctrl-v` pastes one. Or drop a file on the window, or write `@shot.png`.
 - **Thinking stays out of your way!** You see how long it takes. `ctrl-o` shows it, the last one too.
 - **Always in sight!** The model, how hard it thinks, your git branch, how full the context is, tokens, and the cost if your server reports it.
 
@@ -79,17 +83,17 @@ The list comes from [models.dev](https://github.com/anomalyco/models.dev), an op
 | `/config` | your settings, see below |
 | `/usage` | context, tokens, cache hits and cost |
 | `/copy` | copy the last answer |
-| `/resume` | go on with the last chat in this folder, again for the one before it |
+| `/undo` | take back your last message and what `pp` did to your files, or only one of the two |
+| `/resume` | choose an older chat in this folder. Every step is saved, so a closed window loses nothing |
 | `/compact` | sum up a long chat now, `/compact the API changes` says what to keep |
 | `/new` | start over |
 | `!COMMAND` | run it yourself, the output goes along with your next message |
+| `ctrl-v` | paste a picture |
 | `esc` | stop, `ctrl-c` does it too |
 | `shift-tab` | ask before each command, or not |
 | `ctrl-o` | show or hide the thinking |
 | `ctrl-j` | a new line, `\` and enter does it too |
 | `ctrl-c` twice | exit, `ctrl-d` twice and `/exit` do it too |
-
-Type while it works, and your message is sent next!
 
 **Your taste, your settings!** `/config` remembers them:
 
@@ -101,9 +105,10 @@ Type while it works, and your message is sent next!
 | `commands` | no questions, ask me |
 | `status` below the box | full, one line, hidden |
 | `ready`, when `pp` is done | quiet, beep |
+| `rules` of your own | read, ignored |
 | `colors` | auto, dark, light |
 
-All of this lives in [`pp_ui.py`](pp_ui.py), 763 more lines. Optional! Delete it and `pp` still works!
+All of this lives in [`pp_ui.py`](pp_ui.py), 1,062 more lines. Optional! Delete it and `pp` still works!
 [rich](https://github.com/Textualize/rich) draws the answers, [prompt_toolkit](https://github.com/prompt-toolkit/python-prompt-toolkit) the box.
 
 > [!WARNING]
@@ -118,7 +123,10 @@ Rather no questions? `PP_KEY=sk-...` talks to DeepSeek at once, `PP_BASE` is for
 - Near 367,000 tokens, where Claude Code does it on a 1M model, the model writes a summary and goes on from there. Your task and the last step stay word for word. The size is an estimate, and so is the percentage under the box. For smaller models it is half their window, `PP_COMPACT` sets your own size.
 - When the connection drops or the server is busy, `pp` tries again for about two minutes.
 - `/effort` offers the levels that models.dev lists for your model. The server has the last word: some ignore a level, some refuse it, and `/effort auto` takes it back.
-- Diffs cover the files a command names and the first 3,000 below your folder, up to 100 KB each. In your home folder it is only the files right there.
+- Diffs and `/undo` cover the files a command names and the first 3,000 below your folder, up to 100 KB each. In your home folder it is only the files right there. `/undo` leaves a file alone if somebody else changed it since, and it can not take back a commit, a push or an installed package.
+- What you type while a command runs shows up when the command is done. It could be a password for that command, so `pp` does not look. An arrow key clears it.
+- Rules come from `AGENTS.md` and `CLAUDE.md` in this folder and all folders above it, and from the first of `~/.pp/AGENTS.md`, `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`. They go to the model you chose. The start shows which ones.
+- Pictures need a model that can see. Copies are in `~/.pp/pictures`, the last 100. After a `/compact`, the model has the older ones only in words. On Linux, `ctrl-v` needs `wl-paste` or `xclip`.
 - `pp` speaks the OpenAI chat format, nothing else, so subscriptions, Bedrock and Vertex do not work. Tried with models of DeepSeek, OpenAI, Anthropic, Google, Moonshot, Zhipu and Alibaba, all through LiteLLM. Something else breaks? Tell us!
 - Your keys are in `~/.pp/apis.json`, as plain text that only your user can read. Prefer a password manager? Type `$NAME` for a variable or `!command` for a command that prints the key.
 - Chats are saved as plain text in `~/.pp`, the last 20 per folder. Only your user can open them.
@@ -134,8 +142,10 @@ Rather no questions? `PP_KEY=sk-...` talks to DeepSeek at once, `PP_BASE` is for
 
 第一次打开先选 API 再选模型，三百来家随便挑，自己的 LiteLLM、Ollama 也行！**敲 `/` 就列出所有命令**，`@` 找文件！改了哪个文件，就用红绿 diff 给你看！思考过程默认收起来，`ctrl-o` 展开！
 
-输入框下面一直显示模型、思考强度、git 分支、上下文用了多少！`/model` 换模型，`/effort` 调思考强度，`/usage` 看用量，`/resume` 接着上次聊，`!命令` 自己跑一条，`shift-tab` 切换要不要逐条确认！思考、diff、命令输出、状态栏显示多少，都在 `/config` 里改！
+**它干活的时候你照样能插话**，下一步就听到！改坏了就 `/undo`，对话和文件一起退回去！`ctrl-v` 直接贴截图！每一步都存盘，关了窗口用 `pp -c` 接着来！
 
-这些都在 `pp_ui.py` 里，另外 763 行，可有可无，删掉也照样能用。它要装 `rich` 和 `prompt_toolkit` 两个包，装法见上面。
+输入框下面一直显示模型、思考强度、git 分支、上下文用了多少！`/model` 换模型，`/effort` 调思考强度，`/usage` 看用量，`/resume` 挑一个旧对话接着聊，`!命令` 自己跑一条，`shift-tab` 切换要不要逐条确认！思考、diff、命令输出、状态栏显示多少，都在 `/config` 里改！
+
+这些都在 `pp_ui.py` 里，另外 1,062 行，可有可无，删掉也照样能用。它要装 `rich` 和 `prompt_toolkit` 两个包，装法见上面。
 
 MIT licensed.
