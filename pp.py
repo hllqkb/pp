@@ -11,8 +11,7 @@ def ask(messages: list[dict], tool_choice: str = "auto") -> dict:
     body = {"model": MODEL, "messages": messages, "tools": TOOLS, "tool_choice": tool_choice, "stream": True}
     reply, calls, look = {"role": "assistant"}, {}, {"reasoning_content": "\033[2m%s\033[0m", "content": "%s"}  # dim
     with http.urlopen(http.Request(f"{BASE}/chat/completions", json.dumps(body).encode(), HEADERS), timeout=300) as sse:
-        for delta in (c["delta"] for line in sse if len(line) > 2 and b"{" in (end := line)
-                      for c in json.loads(line[5:])["choices"]):
+        for delta in (c["delta"] for s in sse if s[2:] and b"{" in (end := s) for c in json.loads(s[5:])["choices"]):
             for key in filter(delta.get, look):
                 print("" if key in reply else "\n", look[key] % delta[key], sep="", end="", flush=True)
                 reply[key] = reply.get(key, "") + delta[key]
@@ -34,7 +33,6 @@ def compact(focus: str = "") -> None:  # like Claude Code: a summary replaces al
             "code that matter, errors and fixes, what is done and checked, what is left, the next step. ")
     done = f"{task}\n\nDone so far:\n" + ask([*messages, {"role": "user", "content": want + focus}], "none")["content"]
     messages[1:max(i for i, m in enumerate(messages) if m["role"] == "assistant")] = [{"role": "user", "content": done}]
-
 box = __import__("pp_ui").box if os.isatty(0) and "pp_ui.py" in os.listdir(sys.path[0]) else lambda *_: input("\npp> ")
 busy, wait, task, humans = False, 0, "", iter([ONCE]) if ONCE else iter(lambda: box(messages, MODEL, compact), None)
 while True:  # the agent loop: ask the model, run what it wants, ask again
@@ -43,8 +41,10 @@ while True:  # the agent loop: ask the model, run what it wants, ask again
         if time.sleep(wait) or len(str(messages[2:]).encode()) > 3 * int(os.getenv("PP_COMPACT", 367_000)): compact()
         messages += [(reply := ask(messages)), *map(bash, reply.get("tool_calls", []))]
         busy, wait = "tool_calls" in reply, 0
-    except (StopIteration, EOFError): sys.exit(print() or bool(ONCE) and busy is not False)
     except (KeyboardInterrupt, Exception) as e:
-        wait = 0 if wait > 32 or type(e) is KeyboardInterrupt or 399 < getattr(e, "code", 0) < 429 else 2 * wait or 1
-        print(f"\n\033[31m{e!r}\033[0m", getattr(e, "read", bytes)().decode()[:500], f"[retry: {wait}s]" * bool(wait))
-        busy = busy and (wait > 0 or messages.append({"role": "user", "content": "Stopped. Redo it only if I ask."}))
+        if (stop := type(e) is KeyboardInterrupt) and busy is None or type(e) in (StopIteration, EOFError):
+            sys.exit(print() or bool(ONCE) and busy is not False)
+        wait = 0 if stop or wait > 32 or 399 < getattr(e, "code", 0) < 429 else 2 * wait or 1
+        why = "Interrupted" if stop else f"{e!r} {getattr(e, 'read', bytes)().decode()[:500]}"
+        print(f"\n\033[31m{why}\033[0m", f"[retry: {wait}s]" * bool(wait))
+        busy = busy and (wait or messages.append({"role": "user", "content": "Stopped. Redo only if I ask."})) or None

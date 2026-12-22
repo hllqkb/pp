@@ -37,7 +37,7 @@ Models got smart. So stop telling them how to work!
 ![Lines of code and packages installed, pp against eight other agent projects](assets/compare.svg)
 
 <sub>Counted on 2026-12-22 from PyPI: mini-swe-agent 3.1.0, smolagents 1.26.1, AutoGen 0.7.5 (agentchat + core), Aider 0.86.2,
-LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py`, without the optional `pp_ui.py` (132 lines). They also do far more than `pp`.</sub>
+LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py`, without the optional `pp_ui.py` (161 lines). They also do far more than `pp`.</sub>
 
 ## Let's get started!
 
@@ -58,9 +58,11 @@ pp "fix the tests"                # do one thing, then exit
 | `/resume` | go on with the last chat in this folder, again for the one before it |
 | `/compact` | sum up a long chat now, `/compact the API changes` says what to keep |
 | `/new` | start over |
+| `esc` | stop, `ctrl-c` does it too |
+| `ctrl-c` twice | exit, `ctrl-d` twice and `/exit` do it too |
 | `?` | all shortcuts |
 
-The box, the saved chats and the Markdown live in [`pp_ui.py`](pp_ui.py), 132 more lines. Optional! Delete it and `pp` still works!
+The box, the saved chats and the Markdown live in [`pp_ui.py`](pp_ui.py), 161 more lines. Optional! Delete it and `pp` still works!
 The drawing is done by [rich](https://github.com/Textualize/rich).
 
 > [!WARNING]
@@ -85,6 +87,6 @@ Another model? Set `PP_BASE` (such as `http://localhost:4000/v1` for LiteLLM) an
 
 **默认就是 bypass permissions！** 命令直接执行，用的是你自己的全部权限，没有沙箱，请在容器里用。想逐条确认就加 `--ask`。
 
-输入框、`/resume` 接着上次聊、`/compact` 手动压缩和 Markdown 显示都在 `pp_ui.py` 里，另外 132 行，可有可无，删掉也照样能用。Markdown 要先 `pip install rich`。
+输入框、`/resume` 接着上次聊、`/compact` 手动压缩和 Markdown 显示都在 `pp_ui.py` 里，另外 161 行，可有可无，删掉也照样能用。Markdown 要先 `pip install rich`。
 
 MIT licensed.

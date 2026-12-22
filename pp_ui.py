@@ -1,5 +1,5 @@
 """Optional looks for pp.py: keep this file next to it for an input box, saved chats and (pip install rich) Markdown."""
-import atexit, json, os, readline, select, sys, termios, time, tty
+import atexit, json, os, readline, select, signal, sys, termios, threading, time, tty
 try:
     from rich.console import Console
     from rich.live import Live
@@ -12,7 +12,9 @@ except ImportError:  # no rich, no Markdown
 LIGHT = os.getenv("COLORFGBG", "").endswith(("7", "15"))  # some terminals say if they are light or dark
 BAND = "\033[48;5;254;38;5;235m" if LIGHT else "\033[48;5;236;38;5;252m"
 MODE = "ask before each command" if "--ask" in sys.argv else "bypass permissions on"
-HELP = "/new   /resume   /compact   up last message   ctrl-c stop   ctrl-d quit"
+HELP = "/new   /resume   /compact   up last message   esc stop   ctrl-c twice exit"
+QUIT = "Press ctrl-c again to exit"
+NORMAL = termios.tcgetattr(0)
 CHATS = os.path.expanduser("~/.pp/") + os.getcwd().replace("/", "-")[-200:]
 chat = f"{time.strftime('%Y-%m-%d %H.%M.%S')} {os.getpid()}.json"
 
@@ -46,7 +48,7 @@ class Page:
             console = Console(file=self.out, theme=Theme({"markdown.code": "bold cyan"}))  # rich puts it on black
             self.live = Live(console=console, refresh_per_second=12, redirect_stdout=False)
             self.live.start()
-            echo(False)
+            keys(busy=True, echo=False)
         self.live.update(Block(self.text, code_theme="ansi_light" if LIGHT else "ansi_dark", hyperlinks=False))
 
     def end(self, gap: str = "") -> None:
@@ -54,14 +56,28 @@ class Page:
             self.draw()
             self.live.stop()
             self.out.write(gap)
-            echo(True)
+            keys(busy=True)
         self.text, self.live = "", None
 
-def echo(on: bool) -> None:  # keys typed while rich draws would tear the page: they show up in the next box instead
+def keys(busy: bool, echo: bool = True) -> None:
+    """While pp works, esc sends SIGQUIT. While rich draws, typing is not shown: it would tear the page."""
     mode = termios.tcgetattr(0)
-    mode[3] = mode[3] | termios.ECHO if on else mode[3] & ~termios.ECHO
+    mode[3] = NORMAL[3] & ~(termios.ICANON if busy else 0) & ~(0 if echo else termios.ECHO)
+    mode[6][termios.VQUIT] = b"\033" if busy else NORMAL[6][termios.VQUIT]
     termios.tcsetattr(0, termios.TCSADRAIN, mode)
 
+def wait_for_esc() -> None:
+    while signal.sigwait([signal.SIGQUIT]):
+        time.sleep(0.03)
+        if select.select([0], [], [], 0)[0]:  # more than esc: an arrow key
+            termios.tcflush(0, termios.TCIFLUSH)
+        else:
+            os.killpg(0, signal.SIGINT)  # the same as ctrl-c
+
+signal.pthread_sigmask(signal.SIG_BLOCK, [signal.SIGQUIT])  # commands inherit this, so only the thread sees esc
+threading.Thread(target=wait_for_esc, daemon=True).start()
+atexit.register(keys, busy=False)
+keys(busy=True)
 if Console and sys.stdout.isatty():
     sys.stdout = Page(sys.stdout)
     atexit.register(sys.stdout.end)
@@ -104,29 +120,42 @@ def box(messages: list[dict], model: str, compact) -> str:
         save(messages)
     text = "/new" if len(messages) == 1 else ""
     print()
-    while text in ("", "?", "/new", "/resume") or text.split()[0] == "/compact":
-        if text == "/new":
+    while text in ("", "?", "/new", "/clear", "/resume", QUIT) or text.split()[0] == "/compact":
+        if text in ("/new", "/clear"):
             del messages[1:]
             chat = f"{time.strftime('%Y-%m-%d %H.%M.%S')} {os.getpid()}.json"
             folder = os.getcwd().replace(os.path.expanduser("~"), "~", 1)
             print(f"  \033[34m>_\033[0m \033[1mpp\033[0m \033[2m(50 lines)\n     {folder}\033[0m")
         elif text == "/resume":
             resume(messages)
-        elif text and text != "?":
-            compact(text[8:]) if len(messages) > 3 else print("  \033[2mNothing to compact yet.\033[0m")
-        foot = HELP if text == "?" else f"? for shortcuts   {MODE}   {model}"
+        elif text.startswith("/compact"):
+            try:
+                compact(text[8:]) if len(messages) > 3 else print("  \033[2mNothing to compact yet.\033[0m")
+            except KeyboardInterrupt:
+                print("\n\033[31mInterrupted\033[0m")
+        foot = {"?": HELP, QUIT: QUIT}.get(text, f"? for shortcuts   {MODE}   {model}")
         foot = foot[:os.get_terminal_size().columns - 3]
         print(f"\n{BAND}\033[K\n> \033[2mAsk pp to do anything\033[22m\033[K\n\033[K\033[0m")
         print(f"  \033[2m{foot}\033[0m\r\033[2A\033[2C", end="", flush=True)
+        keys(busy=False)
+        typed = False
         try:
-            key_waiting()  # the placeholder stays until you type
+            typed = key_waiting()  # the placeholder stays until you type
             print(f"\r{BAND}\033[K", end="", flush=True)
             text = input("> ").strip()
             while key_waiting(0.05):  # a paste with several lines is one message
                 print(f"{BAND}\033[K", end="", flush=True)
                 text += "\n" + input("  ")
+        except (KeyboardInterrupt, EOFError) as e:  # like Claude Code: once clears the box, twice exits
+            if text == QUIT and not (typed and isinstance(e, KeyboardInterrupt)):
+                raise EOFError
+            text = QUIT
+            print()  # as if you had pressed enter
         finally:
             print("\033[0m\n\033[J", end="", flush=True)
-        if text in ("", "?"):  # nothing to send: draw the next box over this one
+            keys(busy=True)
+        if text in ("/exit", "/quit", "exit", "quit"):
+            raise EOFError
+        if text in ("", "?", QUIT):  # nothing to send: draw the next box over this one
             print("\033[4A\033[J", end="")
     return text
