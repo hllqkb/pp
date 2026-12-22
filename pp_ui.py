@@ -125,6 +125,7 @@ class Page:
             talk.start()
 
     def write(self, words: str) -> None:
+        words = words.replace("\033[31mKeyboardInterrupt() ", "\033[31mInterrupted")
         thought = re.fullmatch("\033\\[2m(.*)\033\\[0m", words, re.S) if self.model else None
         if thought:  # pp.py prints them dim
             if not self.what:  # it said something in between
@@ -547,6 +548,20 @@ def nap(seconds: float) -> None:
         with talk.work():
             time.sleep(seconds)
 
+METER, EXIT = re.compile(r"\[exit (-?\d+)\] usage \[.*\]\Z"), re.compile(r"(\[exit -?\d+)[,\]]")
+
+def meter(end: re.Match) -> str:
+    """What the model hears after each command: how it went, how full the chat is, and what it cost so far."""
+    used, says = pp.usage[-1:], [f"[exit {end[1]}"]
+    if end[1] == "-14":
+        says.append("stopped, the time was up: timeout_s sets a longer one")
+    if used and used[0].get("total_tokens"):
+        says.append(f"context {used[0]['total_tokens']:,} tokens, summed up at {limit():,}")
+        says.append(f"{sum(u.get('total_tokens') or 0 for u in pp.usage):,} used in {len(pp.usage)} requests")
+    if cost := sum(u.get("cost") or 0 for u in pp.usage):
+        says.append(f"${cost:.4f}")
+    return ", ".join([*says, f"{(time.time() - talk.since) / 60:.1f} min"]) + "]"
+
 def bash(call: dict, run=pp.bash) -> dict:
     command = str(json.loads(call["function"]["arguments"]).get("command"))
     (before, whole), start, result = snapshot(command), time.time(), {}
@@ -554,15 +569,15 @@ def bash(call: dict, run=pp.bash) -> dict:
     try:
         with talk.work():
             result = run(call)
-        if result["content"].endswith("[exit -14]"):
-            result["content"] += " Stopped: a command may take 300 seconds."
+        result["content"] = METER.sub(meter, result["content"])
         step[-1] = f"You ran:\n{command}\nIt printed:\n{result['content'][-3000:]}"
         return result
     finally:
         changes = compare(before, snapshot(command)[0], start, whole)
         page.end()
         lines = [line for line in plain(result.get("content", "")).split("\n") if line.strip()]
-        lines = lines[:-1] if lines[-1:] == ["[exit 0]"] else lines
+        if lines and (end := EXIT.match(lines[-1])):  # how full the chat is, is for the model
+            lines[-1:] = [end[1] + ", the time was up" * (end[1] == "[exit -14") + "]"] * (end[1] != "[exit 0")
         most = {"5 lines": 5, "20 lines": 20, "all": len(lines)}.get(setting("output"), 0)
         most = 0 if setting("bash") == "hidden" and "--ask" not in sys.argv else most
         most += most and len(lines) == most + 1  # one more line is no longer than saying so
@@ -1782,7 +1797,6 @@ COMMANDS = {"/model": (model, "pick a model"), "/login": (login, "connect anothe
             "/exit": (None, "or ctrl-c twice")}
 ALIAS = {"/clear": "/new", "/rewind": "/undo", "/cost": "/usage", "?": "/help", "/quit": "/exit", "exit": "/exit",
          "quit": "/exit"}
-pp.options["stream_options"] = {"include_usage": True}
 config = settings().get("config", {})
 if setting("commands") == "ask me" and "--ask" not in sys.argv:
     sys.argv.append("--ask")

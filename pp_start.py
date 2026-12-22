@@ -62,7 +62,6 @@ def as_json(task: str) -> int:
     with contextlib.redirect_stdout(sys.stderr):
         try:
             exec(compile(ast.Module(first, []), PP, "exec"), pp)
-            pp["options"]["stream_options"] = {"include_usage": True}
             exec(compile(ast.Module([loop], []), PP, "exec"), pp)
         except SystemExit as e:
             code = int(e.code or 0)

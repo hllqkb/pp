@@ -3,8 +3,9 @@ import json, os, readline, signal, subprocess as sp, sys, tempfile, time, urllib
 BASE, ONCE = os.getenv("PP_BASE", "https://api.deepseek.com"), " ".join(a for a in sys.argv[1:] if a != "--ask")
 H = {"Authorization": "Bearer " + os.environ.pop("PP_KEY", ""), "Content-Type": "application/json", "User-Agent": "pp"}
 options = dict(zip(["model", "reasoning_effort"], os.getenv("PP_MODEL", "deepseek-flash").split()), stream=True,
-    tools=[{"type": "function", "function": {"name": "bash", "description": "Run a command in a fresh shell, max 300s",
-    "parameters": {"type": "object", "properties": {"command": {"type": "string"}}, "required": ["command"]}}}])
+    stream_options={"include_usage": True}, tools=[{"type": "function", "function": {"name": "bash",
+    "description": "A fresh shell. Stops after timeout_s seconds, 300 if not set", "parameters": {"type": "object",
+    "properties": {"command": {"type": "string"}, "timeout_s": {"type": "integer"}}, "required": ["command"]}}}])
 messages = [{"role": "system", "content": f"You are pp, coding in {os.getcwd()} on {sys.platform}. Verify your work."}]
 messages[0]["content"] += "".join("\n\n" + open(f).read() for f in ("AGENTS.md", "CLAUDE.md") if os.path.isfile(f))
 def ask(messages: list[dict], tool_choice: str = "auto") -> dict:  # no [DONE] means the line broke: raise, ask again
@@ -21,13 +22,13 @@ def ask(messages: list[dict], tool_choice: str = "auto") -> dict:  # no [DONE] m
     todo = [{**p, "type": "function", "function": {"name": "bash", "arguments": a}} for p, a in raw.values()]
     return dict(reply, tool_calls=todo) if end.index(b"[DONE]") and [json.loads(a) for _, a in raw.values()] else reply
 def bash(call: dict) -> dict:
-    print(f"\n\033[2m$ {(cmd := json.loads(call['function']['arguments'])['command'])}\033[0m", flush=True)
+    cmd, t = (a := json.loads(call["function"]["arguments"]))["command"], int(a.get("timeout_s") or 300)
+    print(f"\n\033[2m$ {cmd}\033[0m", flush=True)
     if "--ask" in sys.argv and input("run? [y/N] ").lower() != "y": cmd = "echo The user said no. Do not work around it"
-    with tempfile.NamedTemporaryFile() as log:  # a file, not a pipe: a server started with & must not hold us up
-        p = sp.run(["bash", "-c", cmd], stdin=sp.DEVNULL, stdout=log, stderr=log, preexec_fn=lambda: signal.alarm(300))
-        out = open(log.name, errors="replace").read() + f"\n[exit {p.returncode}]"
-    out = out if len(out) < 16000 else f"{out[:8000]}\n... cut ...\n{out[-8000:]}"
-    return {"role": "tool", "tool_call_id": call.get("id"), "content": out}
+    with tempfile.NamedTemporaryFile() as f:  # a file, not a pipe: a server started with & must not hold us up
+        p = sp.run(["bash", "-c", cmd], stdin=sp.DEVNULL, stdout=f, stderr=f, preexec_fn=lambda: signal.alarm(t))
+        s = (s := open(f.name, errors="replace").read())[:8000] + "\n[cut]\n" * (len(s) > 16000) + s[8000:][-8000:]
+    return {"role": "tool", "tool_call_id": call.get("id"), "content": f"{s}\n[exit {p.returncode}] usage {usage[-1:]}"}
 def compact(focus: str = "") -> None:  # like Claude Code: a summary replaces all but the last step
     want = ("Stop. Sum up our work for yourself, exact names, numbers: 1 goals 2 key ideas 3 files, code 4 errors, "
             "fixes 5 solved, checked 6 all I said before, limits word for word 7 to do 8 work now 9 next step. ")
@@ -45,6 +46,5 @@ while True:  # the agent loop: ask the model, run what it wants, ask again
         if (stop := type(e) is KeyboardInterrupt) and busy is None or type(e) in (StopIteration, EOFError):
             sys.exit(print() or bool(ONCE) and busy is not False)
         wait = 0 if stop or wait > 32 or 399 < getattr(e, "code", 0) < 429 else 2 * wait or 1
-        why = "Interrupted" if stop else f"{e!r} {getattr(e, 'read', bytes)().decode()[:500]}"
-        print(f"\n\033[31m{why}\033[0m", f"[retry: {wait}s]" * bool(wait))
+        print(f"\n\033[31m{e!r} {getattr(e, 'read', bytes)().decode()[:500]}\033[0m", f"[retry: {wait}s]" * bool(wait))
         busy = busy and (wait or messages.append({"role": "user", "content": "Stopped. Redo only if I ask."})) or None

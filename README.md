@@ -35,12 +35,12 @@
 
 Models got smart. So stop telling them how to work!
 
-`pp` has no planner, no router, no rulebook, no step limit and no permission prompts. The model gets a shell and your task, and decides the rest!
+`pp` has no planner, no router, no rulebook, no step limit and no permission prompts. The model gets a shell, a meter and your task, and decides the rest!
 
 ![Lines of code and packages installed, pp against eight other agent projects](https://raw.githubusercontent.com/hllqkb/pp/main/assets/compare.svg)
 
 <sub>Counted on 2026-12-22 from PyPI: mini-swe-agent 3.1.0, smolagents 1.26.1, AutoGen 0.7.5 (agentchat + core), Aider 0.86.2,
-LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py` on its own. Installed as `pp50`, it comes with the optional `pp_ui.py` (1,930 lines) and 6 packages. The others also do far more than `pp`.</sub>
+LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py` on its own. Installed as `pp50`, it comes with the optional `pp_ui.py` (1,944 lines) and 6 packages. The others also do far more than `pp`.</sub>
 
 ### There is a paper for that!
 
@@ -55,12 +55,27 @@ Microsoft and three universities tested this idea in [Freehand](https://arxiv.or
 | Tokens before your task | about 8,500 | about 350 | **about 100!** |
 | Rules on how to work | many | none | **three words: `Verify your work.`** |
 | Asks before a command | yes, by default | no | **no, or `--ask`** |
-| Time limit of a command | the model picks, up to a maximum | the model picks | 5 minutes |
+| Time limit of a command | the model picks, up to a maximum | the model picks | **the model picks!** |
+| The model sees its own token use | not in the paper's list | after every turn | **after every command!** |
 | When the chat gets long | sums it up by itself | the model edits its own history | sums it up by itself |
-| Code | closed | 23,168 lines | **50! Or 2,072 with the looks** |
+| Code | closed | 23,168 lines | **50! Or 2,085 with the looks** |
 
-<sub>Those scores are Freehand's, not `pp`'s: `pp` has none to show yet, and is not connected to Freehand. With weaker models the paper found the opposite: there, the harness of the model's own maker won. **So give `pp` the strongest model you have!**
+<sub>Those scores are Freehand's, not `pp`'s, and `pp` is not connected to Freehand. With weaker models the paper found the opposite: there, the harness of the model's own maker won. **So give `pp` the strongest model you have!**
 Tools and tokens of Claude Code and Freehand are from the paper, those of `pp` are for `pp.py` on its own. Freehand is version 0.1.6 from PyPI, all `.py` lines, its interfaces included.</sub>
+
+### Our own first test!
+
+[Terminal-Bench 2](https://www.tbench.ai), the same DeepSeek Flash model in all three, one try per task:
+
+| 21 tasks | Solved | Cost | Tokens in | Tokens out |
+|---|---|---|---|---|
+| **pp** | **17** | $1.07 | 24.5M | 574K |
+| Claude Code | **17** | **$0.88** | **15.7M** | **485K** |
+| Codex | 16 | $1.54 | 24.4M | 972K |
+
+**50 lines, level with Claude Code!**
+
+<sub>Small print, because it matters: these are the 21 of 89 tasks that all three could finish before our budget ran out, from the start of the alphabet, and only 4 of them are rated hard. With one try each, a difference of one task means nothing. `pp` cost more than Claude Code here. Run on 2026-12-22 with Harbor 0.31.0, the newest Claude Code and Codex of that day, the same limits for all, and a `pp` from before the model could set its own time limit. Cost is counted from the tokens at one price for all: $0.30 per million in, $0.006 from the cache, $1.20 out. The full run comes later.</sub>
 
 ## Let's get started!
 
@@ -158,7 +173,7 @@ The list comes from [models.dev](https://github.com/anomalyco/models.dev), an op
 
 </details>
 
-All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.py), 1,930 more lines. Optional! `pp.py` works without it!
+All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.py), 1,944 more lines. Optional! `pp.py` works without it!
 [rich](https://github.com/Textualize/rich) draws the answers, [prompt_toolkit](https://github.com/prompt-toolkit/python-prompt-toolkit) the box.
 
 > [!WARNING]
@@ -171,12 +186,12 @@ All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.p
 - For macOS and Linux, and on Windows inside WSL. Not for Windows itself.
 - Your keys, your chats and what you type are plain text in `~/.pp`, for your user only.
 - Your rules go to the model you chose. The start shows which files.
-- There is no benchmark score yet.
+- The only benchmark so far is a small one, [21 tasks](#our-own-first-test).
 
 <details>
 <summary><b>All the details</b></summary>
 
-- A command stops after 5 minutes, and very long output is cut in the middle. Servers started with `&` keep running.
+- A command stops after 5 minutes, unless the model gives it more or less time. Very long output is cut in the middle. After each command the model hears how many tokens the last request took; with `pp_ui.py` also the total, the cost if your server reports it, and the time. Servers started with `&` keep running.
 - Near 367,000 tokens, where Claude Code does it on a 1M model, the model writes a summary in the nine parts Claude Code asks for, your messages and limits word for word, and goes on from there. Your last task and the last step stay as they are. With `pp_ui.py`, the size is what the server counted, and the model also hears which files it changed last and where the whole chat is saved. `pp.py` alone guesses the size. For smaller models it is 33,000 before the end of their window, or half of a tiny one. `PP_COMPACT` sets your own size.
 - When the connection drops or the server is busy, `pp` tries again for about two minutes.
 - `/effort` offers the levels that models.dev lists for your model. The server has the last word: some ignore a level, some refuse it, and `/effort auto` takes it back.
@@ -207,11 +222,24 @@ All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.p
 | 你开口之前先占掉 | 约 8,500 token | 约 350 token | **约 100 token！** |
 | 教模型怎么干活的规矩 | 很多 | 没有 | **就一句：`Verify your work.`** |
 | 执行命令前要你确认 | 默认要 | 不要 | **不要，想要就加 `--ask`** |
-| 单条命令的时限 | 模型定，有上限 | 模型定 | 5 分钟 |
+| 单条命令的时限 | 模型定，有上限 | 模型定 | **模型定！** |
+| 模型看得到自己用了多少 | 论文没列 | 每轮都看得到 | **每条命令后都看得到！** |
 | 聊长了 | 自动总结 | 模型自己删改历史 | 自动总结 |
-| 代码 | 不开源 | 23,168 行 | **50 行！带界面 2,072 行** |
+| 代码 | 不开源 | 23,168 行 | **50 行！带界面 2,085 行** |
 
-<sub>成绩是 Freehand 的，不是 `pp` 的：`pp` 还没有自己的跑分，和 Freehand 也没有关系。论文里换成弱一些的模型，结果正好反过来，是模型自家的框架赢，所以**请给 `pp` 配你手上最强的模型！**</sub>
+<sub>上面的成绩是 Freehand 的，不是 `pp` 的，两者也没有关系。论文里换成弱一些的模型，结果正好反过来，是模型自家的框架赢，所以**请给 `pp` 配你手上最强的模型！**</sub>
+
+**我们自己也先测了一轮！** [Terminal-Bench 2](https://www.tbench.ai)，三家用同一个 DeepSeek Flash 模型，每题只跑一次：
+
+| 21 道题 | 做对 | 花费 | 输入 token | 输出 token |
+|---|---|---|---|---|
+| **pp** | **17** | $1.07 | 24.5M | 574K |
+| Claude Code | **17** | **$0.88** | **15.7M** | **485K** |
+| Codex | 16 | $1.54 | 24.4M | 972K |
+
+**50 行，和 Claude Code 打平！**
+
+<sub>说清楚：全部 89 题里，预算用完前三家都跑完的只有这 21 题，其中难题只有 4 道；每题只跑一次，差一题不说明问题；`pp` 这次比 Claude Code 花得多。2026-12-22 跑的，用的是模型还不能自己定时限的旧版 `pp`，花费按同一套单价从 token 算出来。完整的以后再跑。</sub>
 
 - **模型随便挑！** 三百来家 API，自己的 LiteLLM、Ollama 也行！第一次打开选好就记住，聊到一半也能 `/model` 换！
 - **它干活，你打字！** 输入框一直在，随时插话，下一步就听到！等不及按 `esc` 马上送出，说错了按上键收回！
@@ -227,6 +255,6 @@ All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.p
 
 **一行装好！** `uv tool install pp50`，再敲 `pp`！没有 uv 就把 `uv tool` 换成 `pipx`！第一次打开有入场动画，选好 API 和模型，再过一遍设置，边改边看效果！以后 `uv tool upgrade pp50` 就能升级！写脚本用 `pp --json "任务"`，回答、用量、花费一行 JSON 全给你！
 
-界面都在 `pp_ui.py` 里，另外 1,930 行，用到 `rich` 和 `prompt_toolkit` 两个包。可有可无，只拿 `pp.py` 一个文件也照样能用！
+界面都在 `pp_ui.py` 里，另外 1,944 行，用到 `rich` 和 `prompt_toolkit` 两个包。可有可无，只拿 `pp.py` 一个文件也照样能用！
 
 MIT licensed.
