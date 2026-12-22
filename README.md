@@ -1,28 +1,43 @@
-# The 50 line code agent
+<div align="center">
 
-[mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent) showed that about 100 lines are enough for an agent class.
+# pp
 
-We now ask: **what if the whole agent was 50 lines?** Prompt, model call, tool, confirmation, chat loop, blank lines, everything.
+### The whole code agent. Just 50 lines!
 
-`pp` is
+**Maximum model! Minimum harness!**
 
-- **Minimal**: 50 lines in one file, [`pp.py`](pp.py). Read it in two minutes.
-- **Dependency-free**: only the Python standard library, 3.9 or newer, on macOS and Linux.
-- **Compatible**: any OpenAI-compatible API with tool calling. DeepSeek by default, LiteLLM and others with one variable.
-- **Careful**: it shows every command and waits for your `y`, unless you pass `-y`.
-- **Tested**: `python3 test_pp.py` runs the real program against a fake API.
+![lines](https://img.shields.io/badge/lines-just%2050!-b5432f?style=for-the-badge)
+![dependencies](https://img.shields.io/badge/dependencies-zero!-4f6b2a?style=for-the-badge)
+![tools](https://img.shields.io/badge/tools-only%20bash!-2f5d7c?style=for-the-badge)
+![python](https://img.shields.io/badge/python-3.9+-6b665c?style=for-the-badge)
 
-```console
-$ pp -y "test_cart.py fails, fix cart.py"
-I'll start by looking at the files.
-$ ls -la && cat cart.py && cat test_cart.py
-Two bugs: the loop skips `prices[0]`, and `discount` is used as a multiplier instead of being subtracted.
-$ cat > cart.py <<'EOF' ... EOF
-python3 test_cart.py
-Fixed `cart.py`. Verified: `python3 test_cart.py` prints `ok` (exit 0).
-```
+<a href="pp.py"><img src="assets/code.svg" alt="The complete source code of pp, 50 lines" width="860"></a>
 
-<sub>A real run with `deepseek-flash`, shortened.</sub>
+**That picture is not an excerpt. That is all of it!**
+
+</div>
+
+## Just 50 lines!
+
+[mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent) is proud of an agent class of some 100 lines. We love it!
+**We fit the whole agent in 50!** Blank lines included!
+
+- **Only one file!** Read it in two minutes, then change anything you like.
+- **Only one tool!** Bash already reads, searches, edits, tests and commits.
+- **Only one line of prompt!** `You are pp, coding in <folder> on <system>. Verify your work.`
+- **Zero dependencies!** Nothing but the Python standard library.
+- **Streaming and context compaction? Included!** Yes, in the same 50 lines!
+
+## Maximum model! Minimum harness!
+
+Models got smart. So stop telling them how to work!
+
+`pp` has no planner, no router, no rulebook and no step limit. The model gets a shell and your task, and decides the rest!
+
+![Lines of code and packages installed, pp against eight other agent projects](assets/compare.svg)
+
+<sub>Counted on 2026-12-22 from PyPI: mini-swe-agent 3.1.0, smolagents 1.26.1, AutoGen 0.7.5 (agentchat + core), Aider 0.86.2,
+LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. They also do far more than `pp`.</sub>
 
 ## Let's get started!
 
@@ -32,31 +47,24 @@ export PP_KEY=sk-...      # your DeepSeek key
 
 ./pp                      # chat
 ./pp "fix the tests"      # do one thing, then exit
-./pp -y "fix the tests"   # same, without asking
+./pp -y "fix the tests"   # do not even ask!
 ```
 
-For another provider, set `PP_BASE` (such as `http://localhost:4000/v1`) and `PP_MODEL`.
+Another model? Set `PP_BASE` (such as `http://localhost:4000/v1` for LiteLLM) and `PP_MODEL`. macOS and Linux.
 
-## How it works
+## The fine print
 
-```python
-while messages[-1]["role"] != "assistant":  # the agent loop: ask, run what it wants, ask again
-    reply = ask(messages)
-    print(reply.get("content") or "")
-    messages += [reply, *(bash(call, yes) for call in reply.get("tool_calls") or [])]
-```
-
-- **Bash is the only tool.** The model already knows how to read, search, edit and test with it.
-- **Every command is a fresh `subprocess.run`.** No shell session to keep alive or to break.
-- **The history is a plain list** that only grows. A step is added all or nothing, so Ctrl-C never corrupts it.
-
-## What it does not do
-
-No sandbox: `-y` gives the model everything your user can do, so use it in a container or a directory you can lose.
-No streaming, no context compaction, no saved sessions, and no SWE-bench score. If you need those, use mini-swe-agent.
+- `pp` shows every command and waits for your `y`. With `-y` it can do anything you can, and there is no sandbox. Use a container!
+- A command stops after 5 minutes, and very long output is cut in the middle.
+- Past 200,000 characters of history, the model writes a summary and goes on from there. Your task stays word for word.
+- There is no SWE-bench score yet.
 
 ## 中文
 
-50 行的 code agent：一个文件，只用标准库，只有 bash 一个工具，默认接 DeepSeek。每条命令先给你看，按 `y` 才执行。
+**整个 code agent，仅仅只有 50 行！** 一个文件！一个工具！一行提示词！零依赖！流式输出和上下文压缩也都在这 50 行里！
+
+**模型能力拉到最满，给模型的限制降到最少！** 没有规划器，没有路由，没有规则手册，也没有步数上限。给它一个 shell 和你的任务，剩下的让模型自己决定！
+
+每条命令默认先给你看，按 `y` 才执行。加 `-y` 就全放开，但没有沙箱，请在容器里用。
 
 MIT licensed.
