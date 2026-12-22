@@ -13,7 +13,7 @@
 ![tools](https://img.shields.io/badge/tools-only%20bash!-2f5d7c?style=for-the-badge)
 ![python](https://img.shields.io/badge/python-3.9+-6b665c?style=for-the-badge)
 
-<a href="pp.py"><img src="assets/code.svg" alt="The complete source code of pp, 50 lines" width="860"></a>
+<a href="https://github.com/hllqkb/pp/blob/main/pp.py"><img src="https://raw.githubusercontent.com/hllqkb/pp/main/assets/code.svg" alt="The complete source code of pp, 50 lines" width="860"></a>
 
 **That picture is not an excerpt. That is all of it!**
 
@@ -36,7 +36,7 @@ Models got smart. So stop telling them how to work!
 
 `pp` has no planner, no router, no rulebook, no step limit and no permission prompts. The model gets a shell and your task, and decides the rest!
 
-![Lines of code and packages installed, pp against eight other agent projects](assets/compare.svg)
+![Lines of code and packages installed, pp against eight other agent projects](https://raw.githubusercontent.com/hllqkb/pp/main/assets/compare.svg)
 
 <sub>Counted on 2026-12-22 from PyPI: mini-swe-agent 3.1.0, smolagents 1.26.1, AutoGen 0.7.5 (agentchat + core), Aider 0.86.2,
 LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py`, without the optional `pp_ui.py` (1,853 lines). They also do far more than `pp`.</sub>
@@ -44,7 +44,7 @@ LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0.
 ## Let's get started!
 
 ```bash
-uv tool install git+https://github.com/hllqkb/pp    # or pipx instead of uv tool
+uv tool install pp-agent    # or pipx instead of uv tool
 pp
 ```
 
@@ -56,11 +56,11 @@ pp -c                 # go on with the last chat in this folder
 pp -r                 # choose an older chat
 ```
 
-Only the 50 lines, with nothing to install? Save [`pp.py`](pp.py), and `PP_KEY=sk-... python3 pp.py` is all you need!
+Only the 50 lines, with nothing to install? Save [`pp.py`](https://github.com/hllqkb/pp/blob/main/pp.py), and `PP_KEY=sk-... python3 pp.py` is all you need!
 
 ## Any model! You choose!
 
-![The first start of pp: a list of APIs to choose from](assets/pick.svg)
+![The first start of pp: a list of APIs to choose from](https://raw.githubusercontent.com/hllqkb/pp/main/assets/pick.svg)
 
 **Some 300 APIs, thousands of models, one menu!** The first start asks for an API and its key, then for a model. `pp` remembers both!
 Your own LiteLLM, vLLM or Ollama works too. Change your mind in the middle of a chat? `/model`, and the new model reads on where the old one stopped!
@@ -69,7 +69,7 @@ The list comes from [models.dev](https://github.com/anomalyco/models.dev), an op
 
 ## In the box!
 
-![pp fixes a bug and runs the tests, while you already type what comes next](assets/demo.svg)
+![pp fixes a bug and runs the tests, while you already type what comes next](https://raw.githubusercontent.com/hllqkb/pp/main/assets/demo.svg)
 
 <sub>A real run with deepseek-flash, played at 1.5x speed.</sub>
 
@@ -131,7 +131,7 @@ The list comes from [models.dev](https://github.com/anomalyco/models.dev), an op
 
 </details>
 
-All of this lives in [`pp_ui.py`](pp_ui.py), 1,853 more lines. Optional! `pp.py` works without it!
+All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.py), 1,853 more lines. Optional! `pp.py` works without it!
 [rich](https://github.com/Textualize/rich) draws the answers, [prompt_toolkit](https://github.com/prompt-toolkit/python-prompt-toolkit) the box.
 
 > [!WARNING]
@@ -182,7 +182,7 @@ All of this lives in [`pp_ui.py`](pp_ui.py), 1,853 more lines. Optional! `pp.py`
 > [!WARNING]
 > **默认就是 bypass permissions！** 命令直接执行，用的是你自己的全部权限，没有沙箱，请在容器里用。想逐条确认就加 `--ask`。
 
-**一行装好！** `uv tool install git+https://github.com/hllqkb/pp`，再敲 `pp`！没有 uv 就把 `uv tool` 换成 `pipx`！第一次打开有入场动画，选好 API 和模型，再过一遍设置，边改边看效果！
+**一行装好！** `uv tool install pp-agent`，再敲 `pp`！没有 uv 就把 `uv tool` 换成 `pipx`！第一次打开有入场动画，选好 API 和模型，再过一遍设置，边改边看效果！
 
 界面都在 `pp_ui.py` 里，另外 1,853 行，用到 `rich` 和 `prompt_toolkit` 两个包。可有可无，只拿 `pp.py` 一个文件也照样能用！
 
