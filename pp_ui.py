@@ -1,38 +1,40 @@
 """Optional looks for pp.py: keep this file next to it for an input box, menus, Markdown and diffs."""
 from __future__ import annotations
-import atexit, base64, codecs, difflib, functools, glob, gzip, itertools, json, os, random, re, select, shlex, shutil
-import signal, subprocess, sys, termios, threading, time, urllib.error, urllib.request
+import asyncio, atexit, base64, contextlib, difflib, functools, glob, gzip, io, itertools, json, os, random, re
+import select, shlex, shutil, signal, subprocess, sys, tempfile, termios, threading, time, types
+import urllib.error, urllib.request
 import __main__ as pp
 from concurrent.futures import ThreadPoolExecutor
 from typing import NamedTuple
 
 NORMAL = termios.tcgetattr(0)
 
-def keys(busy: bool, esc: bool = True) -> None:
-    """While pp works nothing you type is shown: it would tear the page. While a command runs, esc sends SIGQUIT."""
+def keys(busy: bool) -> None:
+    """While there is no box, nothing you type is shown, but it is not lost. And esc sends SIGQUIT."""
     mode = termios.tcgetattr(0)
     mode[0] = NORMAL[0] & ~(termios.ICRNL if busy else 0)
-    mode[3] = NORMAL[3] & ~(termios.ICANON | termios.ECHO if busy else 0)
-    mode[6][termios.VQUIT] = b"\033" if busy and esc else NORMAL[6][termios.VQUIT]
+    mode[3] = NORMAL[3] & ~(termios.ICANON | termios.ECHO | termios.IEXTEN if busy else 0)  # IEXTEN: ctrl-o, ctrl-v
+    mode[6][termios.VQUIT] = b"\033" if busy else NORMAL[6][termios.VQUIT]
     termios.tcsetattr(0, termios.TCSADRAIN, mode)
+    if os.isatty(1):  # pastes come with marks around them all the time, so no line of one is ever taken for a message
+        os.write(1, b"\033[?2004" + b"lh"[busy:][:1])
 
 signal.pthread_sigmask(signal.SIG_BLOCK, [signal.SIGQUIT])  # commands inherit this, so only the thread sees esc
 atexit.register(keys, busy=False)
 keys(busy=True)  # first of all, so that nothing you type is lost while the rest loads
 try:
     from prompt_toolkit import ANSI, Application
-    from prompt_toolkit.application import get_app_session
     from prompt_toolkit.buffer import Buffer
     from prompt_toolkit.document import Document
     from prompt_toolkit.filters import Condition
     from prompt_toolkit.history import InMemoryHistory
-    from prompt_toolkit.input.typeahead import get_typeahead
+    from prompt_toolkit.input.ansi_escape_sequences import ANSI_SEQUENCES
     from prompt_toolkit.key_binding import KeyBindings
-    from prompt_toolkit.layout import BufferControl, FormattedTextControl, HSplit, Layout, Window
+    from prompt_toolkit.keys import Keys
+    from prompt_toolkit.layout import BufferControl, ConditionalContainer, FormattedTextControl, HSplit, Layout, Window
     from prompt_toolkit.layout.processors import AfterInput, ConditionalProcessor, PasswordProcessor
-    from rich.cells import set_cell_size
-    from rich.console import Console, Group
-    from rich.live import Live
+    from rich.cells import cell_len, set_cell_size
+    from rich.console import Console
     from rich.markdown import Markdown
     from rich.segment import Segment
     from rich.table import Column, Table
@@ -42,6 +44,8 @@ except ImportError:
     sys.exit("pp_ui.py needs two packages: python3 -m pip install rich prompt_toolkit\n"
              "Or delete pp_ui.py, pp.py works alone.")
 
+os.environ["PROMPT_TOOLKIT_NO_CPR"] = "1"  # do not ask the terminal where the cursor is, late answers look like typing
+ANSI_SEQUENCES.update({"\033[27;2;13~": Keys.ControlJ, "\033[13;2u": Keys.ControlJ})  # shift-enter, if yours sends it
 LEVELS = {"auto": ("◌", "whatever the server does by itself"), "none": ("○", "do not think, just answer"),
           "minimal": ("◔", "a moment"), "low": ("◔", "a little"), "medium": ("◑", "some"),
           "high": ("◕", "a lot"), "xhigh": ("●", "even more"), "max": ("●", "all it can")}
@@ -51,17 +55,20 @@ TRY = ["fix the failing tests", "what does this project do?", "find the slowest 
 SETTINGS = {  # name: what it is about, then the choices. The first one is what you get
     "thinking": ["what the model thinks", "hidden", "shown"],
     "diffs": ["what a command changed in your files", "shown", "hidden"],
+    "bash": ["the commands that pp runs. hidden: their output too", "shown", "one line", "hidden"],
     "output": ["what a command printed", "5 lines", "20 lines", "all", "hidden"],
     "commands": ["before pp runs one", "no questions", "ask me"],
-    "ready": ["when pp is done", "quiet", "beep"],
+    "ready": ["when pp is done or asks you", "quiet", "beep", "notify"],
     "rules": ["your own, from ~/.pp, Claude Code or Codex", "read", "ignored"],
     "status": ["the lines below the box", "full", "one line", "hidden"],
+    "title": ["the chat in the tab of the terminal", "shown", "hidden"],
     "colors": ["for a dark or a light terminal", "auto", "dark", "light"]}
 SKIP = {"node_modules", "venv", "env", "__pycache__", "dist", "build", "target", "vendor"}
 HOME = os.path.expanduser("~/.pp")
 CHATS = f"{HOME}/" + os.getcwd().replace("/", "-")[-200:]
-chat = f"{time.strftime('%Y-%m-%d %H.%M.%S')} {os.getpid()}.json"
-history, draft, aside, born = InMemoryHistory(), "", "", time.time()  # aside goes along with your next message
+a_name = lambda: f"{time.strftime('%Y-%m-%d %H.%M.%S')} {os.getpid()}.json"
+chat = a_name()
+aside, born = "", time.time()  # aside goes along with your next message
 
 # models.dev has no address for these, or one that does not speak the OpenAI format
 BASES = {"openai": "https://api.openai.com/v1", "anthropic": "https://api.anthropic.com/v1",
@@ -81,69 +88,29 @@ class Block(Markdown):
             if i or part != Segment.line():  # rich starts a list or a table with an empty line
                 yield part
 
-class Typing:
-    """What you type while the model works, below everything else."""
-    typed, queue, lock, on = "", [], threading.Lock(), False
-    decode = codecs.getincrementaldecoder("utf-8")("ignore").decode
+def paint(what, wide: int = 0) -> str:
+    """What rich makes of it, as text with color codes."""
+    console = Console(file=io.StringIO(), force_terminal=True, width=wide or shutil.get_terminal_size().columns,
+                      theme=Theme({"markdown.code": "bold cyan"}))  # rich puts it on black
+    console.print(what)
+    return console.file.getvalue()
 
-    def __rich__(self) -> Group:
-        when = ["  goes in at the next step", "  when pp is done"]
-        lines = [Text.assemble(("❯ ", "bold"), text, (when[is_order(text)], "dim")) for text in self.queue]
-        lines += [Text.assemble(("❯ ", "bold"), self.typed, "▏")] if self.typed else []
-        return Group(*[""] * bool(lines), *lines)
+@functools.lru_cache(4)
+def markdown(text: str, wide: int, theme: str) -> str:
+    return paint(Block(text, code_theme=theme, hyperlinks=False), wide)
 
-    def take(self, keys: bytes, at_once: bool) -> None:
-        """Enter sends. But in what comes at once, a paste, only an enter at the very end does."""
-        words = self.decode(re.sub(rb"\033[\[O][0-9;?]*.", b"", keys.replace(b"\033\r", b"\n"))).replace("\r\n", "\r")
-        if at_once and "\r" in words[:-1]:
-            words = words[:-1].replace("\r", "\n") + words[-1]
-        for letter in words:
-            if letter == "\r":
-                if text := self.typed.strip():
-                    self.queue.append(text)
-                    history.append_string(text)
-                self.typed = ""
-            elif letter in "\177\b":
-                self.typed = self.typed[:-1]
-            elif letter == "\x15":  # ctrl-u
-                self.typed = ""
-            elif letter.isprintable() or letter in "\n\t":
-                self.typed += letter
-
-    def listen(self) -> None:
-        while True:
-            time.sleep(0.03)
-            with self.lock:
-                if self.on and key_waiting():
-                    keys = os.read(0, 65536)
-                    if keys.endswith(b"\033"):  # esc, or the start of an arrow key
-                        time.sleep(0.03)
-                        keys += os.read(0, 65536) if key_waiting() else b""
-                    if re.search(rb"\033(?![\[O\r])", keys):
-                        os.killpg(0, signal.SIGINT)  # the same as ctrl-c
-                    else:
-                        self.take(keys, at_once=True)
-
-class Wait:
-    """One line that moves while there is nothing else to see."""
-    def __init__(self, what: str) -> None:
-        self.what, self.start = what, time.time()
-
-    def __rich__(self) -> Text:
-        spent, more = time.time() - self.start, ""
-        if self.what == "Running" and (typing.queue or key_waiting()):  # it may be a password, so nobody looks
-            more = ", what you typed goes in after this"
-        return Text.assemble((f"{'◐◓◑◒'[int(spent * 6) % 4]} {self.what}…", "color(167)"),
-                             (f" {spent:.0f}s (esc to stop{more})", "dim"))
-
-def key_waiting() -> bool:
-    return bool(select.select([0], [], [], 0)[0])
+def dim(text: str) -> str:
+    return re.sub("[^\n]+", lambda line: f"{DIM}{line[0]}{OFF}", text)
 
 class Page:
-    """Stands in for stdout. The model's words have no color codes: rich draws those, one paragraph at a time."""
+    """Stands in for stdout. What is done goes above the box, what still grows is drawn right on top of it."""
     def __init__(self, out) -> None:
-        self.out, self.text, self.live, self.wait, self.thoughts = out, "", None, None, ""
-        self.gap = False  # there is an empty line already
+        self.out, self.lock = out, threading.RLock()
+        self.ready = ""  # done, on its way to the terminal
+        self.text = ""  # Markdown that still grows. The model's words have no color codes, rich draws those
+        self.what, self.start, self.thoughts = "", 0.0, ""  # what pp is busy with, and since when
+        self.log, self.said = "", ""  # where the running command writes to, and what the model said in this step
+        self.model = self.open = False  # it is the model that talks, and you see what it thinks
 
     def __getattr__(self, name: str):
         return getattr(self.out, name)
@@ -151,62 +118,295 @@ class Page:
     def busy(self, what: str) -> None:
         self.end()
         if sys.stdout is self:
-            self.out.write("\n" * (what != "Running"))
-            self.wait = Wait(what)
-            self.draw(self.wait)
+            talk.measure()
+            self.what, self.start, self.open = what, time.time(), setting("thinking") == "shown"
+            talk.start()
 
     def write(self, words: str) -> None:
-        if self.wait:
-            thought = re.fullmatch("\033\\[2m(.*)\033\\[0m", words, re.S)  # pp.py prints them dim
-            if thought and setting("thinking") == "hidden":
+        thought = re.fullmatch("\033\\[2m(.*)\033\\[0m", words, re.S) if self.model else None
+        if thought:  # pp.py prints them dim
+            if not self.what:  # it said something in between
+                self.busy("Thinking")
+            with self.lock:
                 self.thoughts += thought[1]
-            if not words.strip() or thought and setting("thinking") == "hidden":
-                return
-            self.end()
-            words = "\n" * (words[0] != "\n") + words
-        words, self.gap = words[self.gap and words[:1] == "\n":], False
+                if self.open:
+                    self.put("\n" * (self.thoughts == thought[1]) + dim(thought[1]))
+            return
+        if self.what and not words.strip():
+            return
+        if self.model:
+            self.said += words
         start, _, command = words.partition("\033[2m$ ")
         if command and not start.strip():
-            lines = command[:-4].split("\n")
-            if "--ask" not in sys.argv:  # what it did is in the output and the diff
-                lines[4:] = [f"… {len(lines) - 4} more lines"] if len(lines) > 5 else lines[4:]
-            self.out.write(f"{start}{GREEN}●{OFF} {BOLD}Bash{OFF} {DIM}" + "\n  ".join(lines) + f"{OFF}\n")
-            if "--ask" not in sys.argv:
-                self.busy("Running")
-        elif "\033" in words or not (self.text + words).strip():
             self.end()
-            self.out.write(words)
+            return self.command(command[:-4])
+        if self.what:
+            self.end()
+            self.put("\n")
+            words = words.lstrip("\n")
+        if "\033" in words or not (self.text + words).strip() or words.startswith("[retry: "):
+            self.end()
+            self.put(words)
         else:
             for letter in words:
                 if self.text.endswith("\n\n") and not letter.isspace() and self.text.count("```") % 2 == 0:
                     self.end("\n")
                 self.text += letter
-            self.draw(self.markdown())
+            talk.refresh()
 
-    def markdown(self) -> Block:
-        return Block(self.text, code_theme="ansi_light" if light() else "ansi_dark", hyperlinks=False)
+    def command(self, command: str) -> None:
+        lines, asked = command.split("\n"), "--ask" in sys.argv  # what you say yes to is there as a whole
+        most = len(lines) if asked else {"shown": 4, "one line": 1}.get(setting("bash"), 0)
+        if most > 1:
+            lines[most:] = [f"… {len(lines) - most} more lines"] if len(lines) > most + 1 else lines[most:]
+        elif most:
+            room = self.wide() - 12
+            lines = [lines[0][:room] + " …" * (len(lines) > 1 or len(lines[0]) > room)]
+        if most:
+            self.put(f"\n{GREEN}●{OFF} {BOLD}Bash{OFF} {DIM}" + "\n  ".join(lines) + f"{OFF}\n")
+        if not asked:
+            self.busy("Running")
 
-    def draw(self, what, last: bool = False) -> None:
-        if not self.live:
-            console = Console(file=self.out, theme=Theme({"markdown.code": "bold cyan"}))  # rich puts it on black
-            self.live = Live(what, console=console, refresh_per_second=12, redirect_stdout=False)
-            self.live.transient = bool(self.wait)  # the moving line leaves nothing behind
-            self.live.start()
-        self.live.update(what if last else Group(what, typing))
+    def wide(self) -> int:
+        return shutil.get_terminal_size().columns
+
+    def look(self, text: str) -> str:
+        return markdown(text, self.wide(), "ansi_light" if light() else "ansi_dark")
 
     def end(self, gap: str = "") -> None:
-        if self.text:
-            self.draw(self.markdown(), last=True)
-        if self.live:
-            self.live.stop()
-            self.out.write(gap)
-            self.gap = bool(self.wait) and self.wait.what != "Running"
+        with self.lock:
+            if self.text:
+                self.ready += self.look(self.text) + gap
             if self.thoughts:
                 last_thoughts[:] = [self.thoughts]
-                if (seconds := time.time() - self.wait.start) > 1:
-                    self.gap = False
-                    self.out.write(f"{DIM}✻ Thought for {seconds:.0f}s (ctrl-o to see it){OFF}\n")
-        self.text, self.live, self.wait, self.thoughts = "", None, None, ""
+                if self.open:
+                    self.ready += "\n"
+                elif (seconds := time.time() - self.start) > 1:
+                    self.ready += f"\n{DIM}✻ Thought for {seconds:.0f}s (ctrl-o to see it){OFF}\n"
+            self.text = self.what = self.thoughts = ""
+        self.put("")
+
+    def think_aloud(self) -> None:
+        """Show or hide what the model thinks, also what it thinks right now, or thought last."""
+        change("thinking", "hidden" if setting("thinking") == "shown" else "shown")
+        with self.lock:
+            old, self.open = self.open, setting("thinking") == "shown"
+            if self.thoughts and self.open != old:
+                self.put("\n" + dim(self.thoughts) * self.open)
+            elif self.open and talk.idle and last_thoughts:
+                self.put("\n" + dim(last_thoughts.pop().strip()) + "\n")
+
+    def put(self, words: str) -> None:
+        with self.lock:
+            self.ready += words
+        if not talk.refresh():
+            self.spill(whole_lines=False)
+
+    def spill(self, whole_lines: bool = True) -> None:
+        with self.lock:
+            end = self.ready.rfind("\n") + 1 if whole_lines else len(self.ready)
+            done, rest = self.ready[:end], self.ready[end:]
+            colors = "".join(re.findall(r"\033\[[0-9;]*m", done.rpartition(OFF)[2])) if rest else ""
+            self.out.write(done + OFF * bool(colors))  # the box in between would lose them
+            self.out.flush()
+            self.ready = colors + rest
+
+    def frame(self, rows: int) -> str:
+        """The last rows of what is not above the box yet."""
+        with self.lock:
+            ready, text, what = self.ready, self.text, self.what
+        lines = text.split("\n")
+        if len(lines) > 2 * rows:  # drawing it all, many times a second, would take too long
+            fences = [line for line in lines[:-2 * rows] if line.lstrip().startswith("```")]
+            text = "\n".join(fences[-1:] * (len(fences) % 2) + lines[-2 * rows:])
+        seen = "\n".join(ready.rsplit("\n", rows)[1 if ready.count("\n") >= rows else 0:])
+        seen += self.look(text) if text.strip() else ""
+        if what:
+            spent = time.time() - self.start
+            seen += "\n" * (what != "Running" or setting("bash") == "hidden")
+            seen += "".join(f"  {DIM}{line}{OFF}\n" for line in self.tail(5)) if what == "Running" else ""
+            whole = time.time() - talk.since
+            whole = f", {clock(whole)} in all" * (whole > spent + 5)
+            turning = "◐◓◑◒"[int(spent * 6) % 4]
+            seen += f"{RED}{turning} {what}…{OFF} {DIM}{clock(spent)}{whole} (esc to stop){OFF}"
+        return "\n".join(seen.rstrip("\n").split("\n")[-rows:])
+
+    def tail(self, most: int) -> list[str]:
+        """What the running command wrote last."""
+        if not self.log or "hidden" in (setting("bash"), setting("output")):
+            return []
+        try:
+            with open(self.log, "rb") as f:
+                f.seek(max(0, os.path.getsize(self.log) - 4000))
+                lines = plain(f.read().decode(errors="replace")).split("\n")
+        except OSError:  # it is done
+            return []
+        lines = [line.rstrip("\r").rpartition("\r")[2].expandtabs(4) for line in lines]
+        return [set_cell_size(line, min(self.wide() - 3, cell_len(line))) for line in lines if line.strip()][-most:]
+
+def plain(text: str) -> str:
+    """Without color codes and other things that a terminal would obey."""
+    return re.sub(r"\033\][^\a\033]*(\a|\033\\)|\033\[[0-9;?]*[a-zA-Z]|[\0-\x08\x0b\x0c\x0e-\x1f\x7f]", "", text)
+
+def clock(seconds: float) -> str:
+    minutes, seconds = divmod(int(seconds), 60)
+    if minutes > 59:
+        return f"{minutes // 60}h {minutes % 60}m"
+    return f"{minutes}m {seconds}s" if minutes else f"{seconds}s"
+
+class Talk:
+    """The box at the bottom. It has a thread of its own, so you can type at any time, also while pp works."""
+    def __init__(self) -> None:
+        self.typed = 0.0  # when you touched a key
+        self.text, self.said, self.news = "", [], threading.Condition()  # said: what waits for pp to hear it
+        self.app = self.loop = self.thread = None
+        self.idle, self.stopped, self.since = False, 0.0, time.time()  # since: when you sent the last message
+        self.working, self.wish = True, False  # may esc stop it right now, or as soon as it can be stopped?
+        self.hint, self.where, self.full = "", "", "0%"
+
+    def measure(self) -> None:
+        self.full = full()
+
+    def start(self) -> None:
+        if not self.thread:
+            self.leave = False
+            self.thread = threading.Thread(target=self.run, daemon=True)
+            self.thread.start()
+
+    def run(self) -> None:
+        try:
+            while not self.leave:
+                key = entry("", self.grey, lambda: status(self.where), suggest, text=self.text, chat=True)
+                if key in ASIDE:  # not a message, only another way to write one
+                    self.text = ASIDE[key](self.text)
+        except BaseException as e:  # without a box there is nothing to wait for
+            self.say(SystemExit(f"The box broke: {e!r}"))
+
+    def stop(self) -> None:
+        """Take the box away, for a menu or a command of yours. What you typed comes back with it."""
+        if self.thread and self.thread is not threading.current_thread():
+            self.leave = True
+            while self.thread.is_alive():
+                self.call(self.quit)
+                self.thread.join(0.02)
+            self.thread = None
+            page.spill(whole_lines=False)
+
+    def quit(self) -> None:
+        if self.app and self.app.is_running and not self.app.is_done and self.leave:
+            self.app.exit()
+
+    def call(self, what) -> None:
+        try:
+            if self.loop:
+                self.loop.call_soon_threadsafe(what)
+        except RuntimeError:  # it is closing down
+            pass
+
+    def up(self, app: Application) -> None:
+        """The box is there: from now on others can reach it."""
+        self.app, self.loop = app, asyncio.get_running_loop()
+        async def tick() -> None:
+            while True:
+                await asyncio.sleep(0.12)
+                if page.what:
+                    app.invalidate()
+        app.create_background_task(tick())
+        self.loop.call_soon(self.above)
+
+    def refresh(self) -> bool:
+        """Something changed. False if there is no box, so that it can go straight to the terminal."""
+        if self.thread:
+            self.call(self.above)
+        return bool(self.thread)
+
+    def above(self) -> None:
+        """Move what is done above the box. The terminal stays as it is, so no key gets lost on the way."""
+        app = self.app
+        if not (app and app.is_running) or app.is_done or app._running_in_terminal:
+            return
+        if "\n" not in page.ready:
+            return app.invalidate()
+        page.out.write("\033[?2026h")  # show it all at once
+        page.out.flush()
+        app.renderer.erase()
+        page.spill()
+        app._redraw()
+        page.out.write("\033[?2026l")
+        page.out.flush()
+
+    def grey(self) -> str:
+        return self.hint if self.idle else "pp hears you at its next step"
+
+    def frame(self) -> str:
+        rows, columns = self.app.output.get_size() if self.app else (24, 80)
+        taken = sum(1 + len(line) // columns for line in self.text.split("\n")) + len(self.said)
+        return page.frame(max(1, rows - 8 - min(taken, rows - 9)))
+
+    def waiting(self) -> str:
+        room, rows, later = max(10, page.wide() - 30), [""], False
+        for text in [text for text in self.said if isinstance(text, str)]:
+            later = later or is_order(text)  # what you typed after a command waits with it
+            rows.append(f"{BOLD}❯{OFF} {' '.join(text.split())[:room]}  {DIM}"
+                        f"{'when pp is done' if later else 'goes in at the next step'}{OFF}")
+        rows.append(f"  {DIM}up takes it back, esc sends it now{OFF}")
+        return "" if self.idle or len(rows) < 3 else "\n".join(rows)
+
+    def take_back(self) -> str:
+        """What you said last, if pp has not heard it yet."""
+        with self.news:
+            return self.said.pop() if self.said and isinstance(self.said[-1], str) else ""
+
+    def say(self, text) -> None:
+        with self.news:
+            self.said.append(text)
+            self.news.notify()
+
+    def hear(self) -> str:
+        """Wait for what you say next."""
+        self.working = False
+        self.start()
+        with self.news:
+            self.idle, self.wish = not self.said, False
+            self.refresh()
+            while not self.said:
+                self.news.wait(1)  # and look whether the window is still there
+            self.idle, text = False, self.said.pop(0)
+        if isinstance(text, BaseException):
+            raise text
+        return text
+
+    def steer(self) -> str:
+        """What you said while pp works, if it is for the model."""
+        with self.news:
+            text = self.said[0] if self.said else ""
+            return self.said.pop(0) if isinstance(text, str) and text and not is_order(text) else ""
+
+    def interrupt(self) -> None:
+        """Esc or ctrl-c. The second one of two in a row must not stop what comes next."""
+        if not self.idle and time.time() - self.stopped > 0.4:
+            self.stopped = time.time()
+            signal.pthread_kill(threading.main_thread().ident, signal.SIGINT)
+
+    @contextlib.contextmanager
+    def work(self):
+        """Only in here esc and ctrl-c raise a KeyboardInterrupt. Anywhere else it could end pp."""
+        before, self.working = self.working, True
+        try:
+            if self.wish:
+                self.wish = False
+                raise KeyboardInterrupt
+            yield
+        finally:
+            self.working = before
+
+    def stop_it(self, *_) -> None:
+        if self.working:
+            raise KeyboardInterrupt
+        self.wish = True
+
+def key_waiting() -> bool:
+    return bool(select.select([0], [], [], 0)[0])
 
 def wait_for_esc() -> None:
     while signal.sigwait([signal.SIGQUIT]):
@@ -217,12 +417,50 @@ def wait_for_esc() -> None:
             os.killpg(0, signal.SIGINT)  # the same as ctrl-c
 
 threading.Thread(target=wait_for_esc, daemon=True).start()
-typing = Typing()
-threading.Thread(target=typing.listen, daemon=True).start()
-page, last_thoughts = Page(sys.stdout), []
+sys.stdout.reconfigure(errors="replace")  # half an emoji must not stop pp
+page, last_thoughts, talk = Page(sys.stdout), [], Talk()
+signal.signal(signal.SIGINT, talk.stop_it)
+groups = []  # commands that still run, also servers in the background
+
+def hit(group: int, how: int) -> bool:
+    """Send a signal to a command and all it started. False if nothing of it is left."""
+    try:
+        os.killpg(group, how)
+        return True
+    except OSError:
+        return False
+
+def gone(*_) -> None:
+    """The window closed: stop the commands too. Nobody sees what we write, and the box can not end by itself."""
+    page.out, talk.thread = open(os.devnull, "w"), None
+    end = threading.Timer(2, os._exit, [1])  # whatever happens
+    end.daemon = True
+    end.start()
+    for group in groups:
+        hit(group, signal.SIGHUP)
+    sys.exit(1)
+
+signal.signal(signal.SIGHUP, gone)
+signal.signal(signal.SIGTERM, gone)
+
+def bye() -> None:
+    page.end()
+    talk.stop()
+    for text in filter(None, [*talk.said, talk.text]):
+        note(f"Not sent: {text}")
+    if len(pp.messages) > 1:
+        note("pp -c goes on with this chat")
+    untitle()
+
+def last_things() -> None:
+    do_later()
+    if len(pp.messages) > 1:
+        save()
+
 if sys.stdout.isatty():
     sys.stdout = page
-    atexit.register(page.end)
+    atexit.register(bye)
+atexit.register(lambda: last_things())
 
 def is_order(text: str) -> bool:
     """A command of pp or of yours, not something to tell the model."""
@@ -230,57 +468,226 @@ def is_order(text: str) -> bool:
     return text[0] == "!" or ALIAS.get(name, name) in COMMANDS
 
 def ask(messages: list[dict], tool_choice: str = "auto", run=pp.ask) -> dict:
+    global chat
     if tool_choice == "auto":
-        early = "".join(key.data for key in get_typeahead(get_app_session().input)).encode()  # the box had it already
-        typing.take(early + (os.read(0, 65536) if key_waiting() else b""), at_once=False)  # typed during a command
-        while typing.queue and not is_order(typing.queue[0]):  # the model hears you now, not when all is done
-            text = typing.queue.pop(0)
-            print()
+        while text := talk.steer():  # the model hears you now, not when all is done
             sent(text)
             messages.append({"role": "user", "content": attach(text)})
-        save()  # if the window closes now, nothing is lost
+        step.clear()
+    save()  # if the window closes now, nothing is lost
+    title("◐")
+    page.busy("Thinking" if tool_choice == "auto" else "Summing up")
+    page.model, page.said = True, ""
     try:
-        keys(busy=True, esc=False)
-        typing.on = True
-        page.busy("Thinking" if tool_choice == "auto" else "Summing up")
-        look = [with_pictures(m) for m in messages] if pp.options["model"] not in blind else messages
-        try:
-            return run(look, tool_choice)
-        except urllib.error.HTTPError as e:
-            if look == messages or not 399 < e.code < 429:
-                raise
-            reply = run(messages, tool_choice)  # it works without the pictures
-            blind.add(pp.options["model"])
-            print()
-            note(f"{pp.options['model']} takes no pictures, so it only knows where the file is.")
-            return reply
+        with talk.work():
+            reply = send(messages, tool_choice, run)
+        if tool_choice == "none":  # /resume still has the whole chat, the short one goes on under a new name
+            chat = a_name()
+        return reply
     finally:
-        with typing.lock:
-            typing.on = False
-        keys(busy=True)
+        page.model = False
         page.end()
+
+def send(messages: list[dict], tool_choice: str, run) -> dict:
+    look = [with_pictures(m) for m in messages] if pp.options["model"] not in blind else messages
+    try:
+        return run(look, tool_choice)
+    except urllib.error.HTTPError as e:
+        why = e.read()
+        e.read = lambda *_: why  # pp.py shows it
+        page.model = False
+        if e.code in (400, 413) and re.search(rb"context|too (long|large)|maximum|max_tokens|token limit", why, re.I):
+            print()
+            note("Too long for this model, so pp makes it shorter.")
+            for m in messages:  # old output is what takes the space
+                if m["role"] == "tool" and len(m["content"]) > 2000:
+                    m["content"] = m["content"][:1000] + "\n... cut ...\n" + m["content"][-1000:]
+            if tool_choice == "auto" and sum(m["role"] == "assistant" for m in messages) > 1:
+                pp.compact()
+                page.busy("Thinking")
+            page.model = True
+            return run(messages, tool_choice)
+        if look == messages or not 399 < e.code < 429:
+            raise
+        reply = run(messages, tool_choice)  # it works without the pictures
+        blind.add(pp.options["model"])
+        print()
+        note(f"{pp.options['model']} takes no pictures, so it only knows where the file is.")
+        return reply
+
+step = []  # what pp did since the last answer of the model, in case you stop it
+
+def stopped() -> None:
+    """pp.py forgets the step that you stopped. Tell the model what it had said and done, you have seen it too."""
+    said = [f"You had said:\n{page.said.strip()}"] if page.said.strip() else []
+    if said or step:
+        pp.messages[-1]["content"] += "\n\nThis is how far you got. " + "\n\n".join(said + step)
+    page.said = ""
+    step.clear()
+
+def nap(seconds: float) -> None:
+    if not talk.thread and page.out.name == os.devnull:  # Python can lose the exit of gone(), so try again
+        sys.exit(1)
+    if seconds:
+        with talk.work():
+            time.sleep(seconds)
 
 def bash(call: dict, run=pp.bash) -> dict:
     command = str(json.loads(call["function"]["arguments"]).get("command"))
     (before, whole), start, result = snapshot(command), time.time(), {}
+    step.append(f"You ran this, and I stopped it:\n{command}")
     try:
-        result = run(call)
+        with talk.work():
+            result = run(call)
+        if result["content"].endswith("[exit -14]"):
+            result["content"] += " Stopped: a command may take 300 seconds."
+        step[-1] = f"You ran:\n{command}\nIt printed:\n{result['content'][-3000:]}"
         return result
     finally:
+        changes = compare(before, snapshot(command)[0], start, whole)
         page.end()
-        lines = [line for line in result.get("content", "").replace("\033", "").split("\n") if line.strip()]
+        lines = [line for line in plain(result.get("content", "")).split("\n") if line.strip()]
         lines = lines[:-1] if lines[-1:] == ["[exit 0]"] else lines
         most = {"5 lines": 5, "20 lines": 20, "all": len(lines)}.get(setting("output"), 0)
+        most = 0 if setting("bash") == "hidden" and "--ask" not in sys.argv else most
         most += most and len(lines) == most + 1  # one more line is no longer than saying so
         if lines and most:
-            more = [f"… {len(lines) - most} more lines"] if len(lines) > most else []
+            more = [f"… {len(lines) - most} more lines (ctrl-t)"] if len(lines) > most else []
             note("⎿  " + "\n     ".join(more + [line[:200] for line in lines[-most:]]))
-        changes = compare(before, snapshot(command)[0], start, whole)
         remember(changes)
         if setting("diffs") == "shown":
             show_changes(changes)
 
-pp.ask, pp.bash = ask, bash  # the same, but you see what is going on
+def yes_or_no(question: str) -> str:
+    time.sleep(0.2)
+    while time.time() - talk.typed < 1 and talk.text:  # do not take what you are typing for the answer
+        time.sleep(0.1)
+    talk.stop()
+    title("❯")
+    ring("run it?")
+    try:
+        said = input(question).strip()
+        if said.lower() in ("", "y", "yes", "n", "no"):
+            return said[:1].lower()
+        talk.say(said)  # more than an answer: no, and pp hears why
+        return "n"
+    finally:
+        keys(busy=True)
+        title("◐")
+        page.busy("Running")
+
+def apart(command: list[str], **more) -> subprocess.Popen:
+    """Run a command without a terminal: it can not take what you type, and a password prompt fails at once."""
+    *bash, words = command
+    with subprocess.Popen([*bash, answered(words)], **more, start_new_session=True) as p:
+        groups.append(p.pid)
+        page.log = more["stdout"].name
+        try:
+            if p.wait() == -signal.SIGALRM:  # the time is up, also for what it started
+                hit(p.pid, signal.SIGKILL)
+        except BaseException:  # esc, or the window closed
+            hit(p.pid, signal.SIGINT)
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                p.wait(0.25)
+            hit(p.pid, signal.SIGKILL)
+            with open(page.log, errors="replace") as f:
+                step[-1] += f"\nIt had printed:\n{f.read()[-3000:]}"
+            raise
+        finally:
+            page.log = ""
+            if not hit(p.pid, 0):  # no server stays behind
+                groups.remove(p.pid)
+    return p
+
+pp.ask, pp.bash, pp.input = ask, bash, yes_or_no  # the same, but you see what is going on
+pp.sp, pp.time = types.SimpleNamespace(run=apart, DEVNULL=subprocess.DEVNULL), types.SimpleNamespace(sleep=nap)
+
+MINE = re.compile(r"(\s*(?:(?:;|&&)\s*)?)(?:\S*/)?pp\s+(/[a-z]+(?:(?!\s+(?:\d?[<>]|#)|\s*[;&|<>)\n]).)*)")
+HINT = ('pp() { case $1 in /*) echo "Run pp $1 as a command of its own, with nothing before it."; return 1;; '
+        '*) command pp "$@";; esac; }; ')
+
+def answered(words: str) -> str:
+    """Put the answers of pp itself where a command starts with pp /config ... The rest is left to bash."""
+    done = re.match(r"\s*(?:cd\s+[^\s;&|]+\s*&&)?", words)[0]
+    at = len(done)
+    while m := MINE.match(words, at):
+        done, at = done + m[1] + "printf '%s\\n' " + shlex.quote(itself(m[2])), m.end()
+    return HINT * bool(re.search(r"\bpp\s+/", words[at:])) + done + words[at:]
+
+def itself(words: str) -> str:
+    """What pp can change about itself when you ask for it. For the model /config, /effort and /model are commands."""
+    try:
+        name, *rest = shlex.split(words)
+    except ValueError as e:
+        return repr(e)
+    key, choice, rest = (rest + [""])[0], " ".join(rest[1:]), " ".join(rest)
+    if name == "/config":
+        if (key, choice) == ("commands", "no questions"):
+            return "Only the user can do that, with shift-tab or /config."
+        if choice in SETTINGS.get(key, [])[1:]:
+            change(key, choice)
+            return f"Done, from now on it is like this: {key}, {SETTINGS[key][0]}: {choice}"
+        return "pp /config NAME CHOICE changes one of these:\n" + "\n".join(
+            f"{n}, {about}: {', '.join(c + ' (now)' * (c == setting(n)) for c in choices)}"
+            for n, (about, *choices) in SETTINGS.items())
+    if now["api"] not in apis():
+        return "No API is connected. Only the user can do that, with /login."
+    known = offers(now["api"])
+    if name == "/effort":
+        levels = known.get(now["model"], [[]])[-1]
+        if levels is None and rest != "auto":
+            return f"{now['model']} does not think, says models.dev. Only the user can ask for it anyway, with /effort."
+        levels = ["auto", *(levels or list(LEVELS)[1:])]
+        if rest in levels:
+            think(rest)
+        return f"Thinking: {now['effort']}. Choices: {', '.join(levels)}"
+    if name == "/model":
+        found = [rest] if rest in known else [m for m in known if match(m, rest)]
+        if rest == now["model"]:
+            return f"{rest} it is already."
+        if rest and len(found) == 1:
+            later.append(lambda: switch(now["api"], found[0], known[found[0]]))
+            return f"Done: {found[0]} answers from the next message of the user on."
+        some = found if rest and found else list(known)
+        return (f"Now {now['model']}. pp /model NAME takes another one, or a part of its name that no other has. "
+                f"{len(some)} to choose from: " + ", ".join(some[:80]))
+    return "Only the user can type that. For you there are pp /config, pp /effort and pp /model."
+
+later = []  # to do before your next message
+
+def do_later() -> None:
+    while later:
+        later.pop(0)()
+
+def tell(code: str) -> None:
+    """Something for the terminal, not for you."""
+    if sys.stdout is page:
+        page.out.write(code)
+        page.out.flush()
+
+def title(sign: str) -> None:
+    """Name the tab after the chat. ◐ means that pp works, ❯ that it waits for you."""
+    global named
+    if setting("title") == "shown" and sys.stdout is page:
+        about = yours(pp.messages)[0] if len(pp.messages) > 1 else tilde(os.getcwd())
+        tell("\033[22;0t" * (not named) + f"\033]0;{sign} {re.sub('[^ -~¡-￿]+', ' ', about[:200])[:50]}\007")
+        named = True
+    else:
+        untitle()
+
+def untitle() -> None:
+    global named
+    if named:
+        tell("\033]0;\007\033[23;0t")  # give the tab its old name back
+    named = False
+
+named = False
+
+def ring(what: str) -> None:
+    """Get your attention, if you want that."""
+    if setting("ready") != "quiet":
+        words = f"pp: {' '.join(plain(what).split())[:150]}"
+        tell(f"\033]9;{words}\a" if setting("ready") == "notify" else "\a")
 
 def walk():
     top = os.getcwd() in ("/", os.path.dirname(HOME))  # no project: do not look through all you have
@@ -383,10 +790,10 @@ def remember(changes: list[Change]) -> None:
         turns[-1]["files"][path] = Change(path, first.old if first else old, new, sure and (not first or first.sure))
 
 def undo(_: str) -> None:
-    global draft, aside
+    global aside
     if not turns:
         return note("Nothing to take back since pp started or since /new.")
-    turn, back = turns[-1], []
+    turn, back, ways = turns[-1], [], ["your last message"]
     for change in turn["files"].values():
         path, old, new, sure = change
         now_there = look_at(path)
@@ -397,11 +804,10 @@ def undo(_: str) -> None:
                "" if sure else "not sure that it was pp")
         note(f"{short(path):30} " + (f"stays: {why}" if why else "back to what it was" if old else "will be deleted"))
         back += [] if why else [change]
-    row = 1
     if back:
         files = f"{len(back)} file" + "s" * (len(back) > 1)
         ways = [f"your last message and {files}", "only the message", f"only {files}"]
-        row = pick("Take back", ways, foot="enter, esc")
+    row = pick("Take back", ways, foot="enter, esc")
     if row < 0:
         return note("Nothing changed.")
     for path, old, _, _ in back if row != 1 else []:
@@ -419,12 +825,23 @@ def undo(_: str) -> None:
     if row == 2:
         aside += "\n\nI took back what you changed in " + ", ".join(short(c.path) for c in back) + "."
         return note(f"Done: {files}.")
-    turns.pop()
-    pp.messages[:], draft = turn["messages"], turn["text"]
+    unsay()
     note("Done. Your message is in the box again.")
 
+def unsay() -> None:
+    """Your last message goes from the chat back into the box."""
+    global aside
+    turn = turns.pop()
+    talk.stop()
+    aside = turn["aside"]
+    pp.messages[:], talk.text = turn["messages"], turn["text"] + ("\n" + talk.text if talk.text else "")
+
 def note(text: str) -> None:
-    print(f"  \033[2m{text}\033[0m")
+    words = f"  \033[2m{text}\033[0m\n"
+    if threading.current_thread() is talk.thread:  # a command of yours, while pp works
+        page.put(words)
+    else:
+        print(words, end="")
 
 def save() -> None:
     try:
@@ -441,7 +858,7 @@ def new(_: str) -> None:
     global chat
     del pp.messages[1:]
     turns.clear()
-    chat = f"{time.strftime('%Y-%m-%d %H.%M.%S')} {os.getpid()}.json"
+    chat = a_name()
     folder = tilde(os.getcwd())
     level = f" with {now['effort']} effort" * (now["effort"] != "auto")
     print(f"\n {RED}{FACE[0]}{OFF}  {BOLD}pp{OFF} {DIM}50 lines{OFF}\n {RED}{FACE[1]}{OFF}  {DIM}{now['model']}{level}"
@@ -450,10 +867,13 @@ def new(_: str) -> None:
         note("\n  Rules: " + ", ".join(names))
 
 def sent(text: str) -> None:
+    if threading.current_thread() is not talk.thread:
+        page.end()
     look = "grey15 on grey89" if light() else "grey82 on grey19"
     row = Table.grid(Column(width=2), Column(ratio=1), expand=True)
     row.add_row("❯", Text(text.expandtabs(4)))
-    Console(file=page.out).print(row, style=look)
+    row.style = look
+    page.put("\n" + paint(row))
 
 def yours(messages: list[dict]) -> list[str]:
     said = [m["content"] for m in messages if m["role"] == "user" and not m["content"].startswith("Stopped.")]
@@ -473,15 +893,20 @@ def resume(words: str) -> None:
         return note("No older chat in this folder.")
     names = list(chats)
     rows = [f"{n[:10]} {n[11:16].replace('.', ':')}   {' '.join(yours(chats[n])[0].split())[:90]}" for n in names]
-    row = 0 if words == "last" else pick("Chat", rows, text=words)
+    all_of_it = [" ".join([row, *(m["content"] or "" for m in chats[n])]) for n, row in zip(names, rows)]
+    row = 0 if words == "last" else pick("Chat", rows, text=words, find=all_of_it)
     if row < 0:
         return note("Nothing changed.")
     chat, pp.messages[1:] = names[row], chats[names[row]]
     turns.clear()
-    note(f"Back to {rows[row][:16]}.\n")
+    pictures.clear()  # new ones get other numbers than those in this chat
+    pictures.update((int(n), file) for m in pp.messages if m["role"] == "user"
+                    for n, file in PICTURE.findall(m["content"]))
+    note(f"Back to {rows[row][:16]}.")
     sent(yours(pp.messages)[-1][:300])
     if said := [m["content"] for m in pp.messages if m["role"] == "assistant" and m["content"]]:
-        print("\n" + said[-1])
+        print()
+        print(said[-1])
     if pp.messages[-1]["role"] != "assistant":
         page.end()
         note("\n  pp was not done here. Say go on, and it does.")
@@ -505,17 +930,24 @@ def rules() -> list[str]:
             with open(file, errors="replace") as f:
                 texts += f"\n\nFrom {file}:\n{f.read()}"
     start, end, rest = SYSTEM.partition("Verify your work.")
-    pp.messages[0]["content"] = start + end + texts + rest
+    pp.messages[0]["content"] = start + end + KNOW_YOURSELF + texts + rest
     return found + in_here
 
 SYSTEM = pp.messages[0]["content"]
+KNOW_YOURSELF = ("\n\nYou can change how you look and work yourself, when I ask: what I see of your commands (bash), "
+                 "their output, thinking, diffs, colors, the model ... `pp /config` lists it all, `pp /config NAME "
+                 "CHOICE` changes it, and there are `pp /effort LEVEL` and `pp /model NAME`. Run them with bash, "
+                 "each as a command of its own. I type the same without pp: /config. What is hidden from me, you "
+                 "still see. Your commands have no terminal: if one needs a password, ask me to type !COMMAND. "
+                 f"Your own code is {os.path.abspath(__file__)}, read it when I ask about pp.")
 PICTURE = re.compile(r"\n+\[Image #(\d+)\] is in (" + re.escape(HOME) + r"/pictures/.+)$", re.M)
 pictures, blind = {}, set()  # {number: file}, and the models that refuse them
 
 def picture(source: str = "") -> str:
     """Keep a copy of a picture, from a file or from the clipboard, and return what stands for it in a message."""
     folder, kind = f"{HOME}/pictures", os.path.splitext(source)[1].lower() or ".png"
-    file = f"{folder}/{time.strftime('%Y-%m-%d %H.%M.%S')} {os.getpid()}-{len(pictures) + 1}{kind}"
+    number = max(pictures, default=0) + 1
+    file = f"{folder}/{time.strftime('%Y-%m-%d %H.%M.%S')} {os.getpid()}-{number}{kind}"
     quiet = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
     try:
         os.makedirs(folder, 0o700, exist_ok=True)
@@ -538,8 +970,8 @@ def picture(source: str = "") -> str:
             os.remove(f"{folder}/{old}")
     except OSError:  # there was no picture
         return ""
-    pictures[len(pictures) + 1] = file
-    return f"[Image #{len(pictures)}]"
+    pictures[number] = file
+    return f"[Image #{number}]"
 
 def is_picture(path: str) -> bool:
     return path.lower().endswith((".png", ".jpg", ".jpeg", ".gif", ".webp")) and os.path.isfile(path)
@@ -550,7 +982,7 @@ def attach(text: str) -> str:
         if is_picture(os.path.expanduser(path)):
             text = text.replace("@" + path, f"{path} {picture(os.path.expanduser(path))}", 1)
     numbers = dict.fromkeys(int(n) for n in re.findall(r"\[Image #(\d+)\]", text))
-    return text + "".join(f"\n\n[Image #{n}] is in {pictures[n]}" for n in numbers if n in pictures)
+    return unfold(text) + "".join(f"\n\n[Image #{n}] is in {pictures[n]}" for n in numbers if n in pictures)
 
 @functools.lru_cache(20)
 def as_url(file: str) -> str:
@@ -568,30 +1000,192 @@ def with_pictures(message: dict) -> dict:
             parts.append({"type": "image_url", "image_url": {"url": as_url(file)}})
     return {**message, "content": [{"type": "text", "text": text}, *parts]} if parts else message
 
+pastes = {}  # {mark: text}
+PASTE = re.compile(r"\[(?:Pasted text|Old paste) #\d+ \+\d+ lines?\]")
+
+def fold(text: str, name: str = "Pasted text") -> str:
+    """Keep a long text and return the mark that stands for it in the box."""
+    same = [mark for mark in pastes if mark.startswith("[" + name)]
+    lines = len(text.splitlines())
+    mark = next((mark for mark in same if pastes[mark] == text),
+                f"[{name} #{len(same) + 1} +{lines} line{'s' * (lines != 1)}]")
+    pastes[mark] = text
+    return mark
+
+def unfold(text: str) -> str:
+    return PASTE.sub(lambda mark: pastes.get(mark[0], mark[0]), text)
+
+UNSEEN = re.compile("[\u200b\u2060-\u2064\u202a-\u202e\u2066-\u2069\ufeff\U000e0000-\U000e007f]")  # hidden orders?
+
+def paste(text: str) -> str:
+    """What the box shows when you paste this: a picture, a mark, or the text if it is short."""
+    text = UNSEEN.sub("", plain(re.sub("\r\n?", "\n", text)))
+    try:
+        files = shlex.split(text) if "\n" not in text.strip() else []
+    except ValueError:  # a quote without its partner
+        files = []
+    if files and all(map(is_picture, files)):  # a file dropped on the window
+        return " ".join(map(picture, files)) + " "
+    return fold(text) + " " if len(text) > 800 or text.count("\n") > 3 else text
+
+SAID = f"{HOME}/history.jsonl"
+
+def recall() -> list[tuple[str, str]]:
+    """What you said before in any folder, the oldest first: (folder, text)."""
+    said = []
+    try:
+        with open(SAID, errors="replace") as f:
+            lines = f.readlines()
+    except OSError:
+        return said
+    for line in lines:
+        try:
+            old = json.loads(line)
+            said.append((old["folder"], PASTE.sub(
+                lambda m: fold(old["pastes"][m[0]], "Old paste") if m[0] in old["pastes"] else m[0], old["text"])))
+        except (ValueError, KeyError, TypeError):  # half a line
+            pass
+    if sum(map(len, lines)) > 2_000_000:
+        sizes = itertools.accumulate(len(line) for line in reversed(lines))
+        with open(os.open(f"{SAID}.{os.getpid()}", os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600), "w") as f:
+            f.writelines(lines[-sum(size < 1_000_000 for size in sizes):])
+        os.replace(f"{SAID}.{os.getpid()}", SAID)
+    return said
+
+class History(InMemoryHistory):
+    """What the up arrow goes through: what you said in this folder, also before pp started."""
+    def append_string(self, text: str) -> None:
+        if self._storage[-1:] == [text] or ALIAS.get(text, text) == "/exit":
+            return
+        super().append_string(text)
+        small = {m: pastes[m] for m in PASTE.findall(text) if len(pastes.get(m, "")) < 100_000 and m in pastes}
+        text = PASTE.sub(lambda m: m[0] if m[0] in small or m[0] not in pastes else
+                         f"(here were {len(pastes[m[0]]):,} letters, too many to keep)", text)
+        line = {"folder": os.getcwd(), "text": re.sub(r"\[Image #\d+\] ?", "", text).strip(), "pastes": small}
+        if not line["text"]:
+            return
+        try:
+            os.makedirs(HOME, 0o700, exist_ok=True)
+            with open(os.open(SAID, os.O_CREAT | os.O_WRONLY | os.O_APPEND, 0o600), "a") as f:
+                f.write(json.dumps(line) + "\n")
+        except OSError:
+            pass
+
+history = History([text for folder, text in recall() if folder == os.getcwd()])
+
+def search(text: str) -> str:
+    """Let the user choose from all they ever said, this folder first."""
+    said = {}
+    for folder, old in recall():
+        said.pop(old, None)
+        said[old] = folder
+    found = sorted(reversed(list(said.items())), key=lambda x: x[1] != os.getcwd())
+    rows = [set_cell_size(" ".join(old.split()), 70) + (tilde(folder) if folder != os.getcwd() else "")
+            for old, folder in found]
+    row = pick("Search", rows, find=[unfold(old) for old, _ in found])
+    return found[row][0] if row >= 0 else text
+
+def edit(text: str) -> str:
+    """Let the user write in their own editor."""
+    tool = os.getenv("VISUAL") or os.getenv("EDITOR") or next(filter(shutil.which, ("nano", "vim", "vi")), "")
+    if re.search(r"(^|/)(code|cursor|windsurf|zed|subl)$", tool):  # a window of its own
+        tool += " --wait"
+        page.out.write(f"  {DIM}Close the file when you are done. Waiting for {tool} ...{OFF}\n")
+        page.out.flush()
+    with tempfile.TemporaryDirectory() as folder:
+        with open(f"{folder}/message.md", "w", errors="replace") as f:
+            f.write(unfold(text))
+        keys(busy=False)
+        try:
+            if not subprocess.run([*shlex.split(tool), f.name]).returncode:
+                with open(f.name, errors="replace") as f:
+                    new = f.read().rstrip()
+                for mark in PASTE.findall(text):  # what you did not touch is short again
+                    new = new.replace(pastes.get(mark, mark).rstrip(), mark)
+                return new
+        except (OSError, ValueError) as e:
+            note(f"$EDITOR is {tool!r}: {e!r}")
+        finally:
+            keys(busy=True)
+    return text
+
+def look_back(text: str) -> str:
+    """Show the whole chat, with all that the commands printed."""
+    with tempfile.NamedTemporaryFile("w", suffix=".md", errors="replace") as f:
+        f.write(transcript() + "\n\n".join(["", *step]))
+        f.flush()
+        keys(busy=False)
+        with contextlib.suppress(OSError, ValueError):
+            subprocess.run([*shlex.split(os.getenv("PAGER") or "less"), f.name], env={**os.environ, "LESS": "-R +G"})
+        keys(busy=True)
+    return text
+
+ASIDE = {"\x12": search, "\x07": edit, "\x14": look_back}  # ctrl-r, ctrl-g and ctrl-t
+
+def transcript() -> str:
+    """The chat as Markdown: what you said, the commands, the answers. Not the rules."""
+    def block(text: str, kind: str = "") -> str:
+        fence = "`" * max(3, 1 + max(map(len, re.findall("`+", text)), default=0))
+        return f"{fence}{kind}\n{text}\n{fence}"
+    parts, who = [f"# pp, {chat[:10]}", f"{now['model']} in {tilde(os.getcwd())}"], ""
+    for m in pp.messages[1:]:
+        if m["role"] != "tool" and m["role"] != who:
+            who = m["role"]
+            parts.append("## You" if who == "user" else "## pp")
+        text = m["content"] or ""
+        if m["role"] == "tool":
+            text = block(text)
+        elif text.startswith("Stopped. Redo only if I ask."):
+            text = "*Interrupted*" + text[28:]
+        parts += [PICTURE.sub(r"\n\n![Image #\1](<\2>)", text)] * bool(text)
+        parts += [block(json.loads(c["function"]["arguments"])["command"], "bash") for c in m.get("tool_calls", [])]
+    return "\n\n".join(parts) + "\n"
+
+def export(name: str) -> None:
+    """Write the chat to a file."""
+    if len(pp.messages) < 2:
+        return note("Nothing to export yet.")
+    path = os.path.abspath(os.path.expanduser(name or f"pp-{time.strftime('%Y-%m-%d-%H%M%S')}.md"))
+    try:
+        with open(path, "x", errors="replace") as f:
+            f.write(transcript())
+        note(f"The chat is in {short(path)}")
+    except OSError as e:
+        note(f"{short(path)}: {e.strerror}")
+
 def compact(focus: str) -> None:
     if sum(m["role"] == "assistant" for m in pp.messages) < 2:
         return note("Nothing to compact yet.")
-    try:
-        pp.compact(focus)
-    except KeyboardInterrupt:
-        print("\n\033[31mInterrupted\033[0m")
+    pp.compact(focus)
 
 def entry(prompt: str, hint: str, foot, menu, at: int = 0, text: str = "", chat: bool = False, secret: bool = False):
     """The box you type in. menu(text) gives the rows below it: what you see, what you get. Esc gives None."""
-    shut, quits, say = False, False, ""
+    talk.stop()  # unless this is it
+    shut, quits, back, say = False, False, False, ""
     menu = functools.lru_cache(4)(menu)
     box = Buffer(multiline=True, history=history if chat else None, document=Document(text))
     on, chatting = KeyBindings(), Condition(lambda: chat)
+    mark = re.compile(rf"({PASTE.pattern}|\[Image #\d+\])$")
+    after_mark = Condition(lambda: chat and bool(mark.search(box.document.text_before_cursor.rstrip(" "))))
+    right_after = after_mark & Condition(lambda: box.document.text_before_cursor[-1:] == "]")
 
     def rows() -> list[tuple[str, str]]:
-        return [] if shut else menu(box.document.text_before_cursor)
+        nonlocal at
+        found = [] if shut else menu(box.document.text_before_cursor)
+        at = max(0, min(at, len(found) - 1))
+        return found
 
     def typed(_) -> None:
-        nonlocal at, shut, quits, say
-        at, shut, quits, say = 0, False, False, ""
+        nonlocal at, shut, quits, back, say
+        at, shut, quits, back, say = 0, False, False, False, ""
+        if chat:
+            talk.text, talk.typed = box.text, time.time()
 
     def fill(text: str) -> None:
         box.document = Document(text + box.document.text_after_cursor, len(text))
+
+    def fill_all(text: str) -> None:
+        box.document = Document(text)
 
     @on.add("enter")
     def _(event) -> None:
@@ -601,8 +1195,15 @@ def entry(prompt: str, hint: str, foot, menu, at: int = 0, text: str = "", chat:
         elif text.endswith("\\") and chat:
             fill(text[:-1] + "\n")
         elif found or not chat and not menu("") or chat and text.strip():
-            box.append_to_history()
-            event.app.exit(found[at][1] if found else text.strip())
+            text = found[at][1] if found else text.strip()
+            if chat:
+                history.append_string(text)
+                box.reset()
+                talk.text = ""
+                if talk.idle or not at_once(text):
+                    talk.say(text)
+            else:
+                event.app.exit(text)
 
     @on.add("tab")
     def _(event) -> None:
@@ -611,33 +1212,61 @@ def entry(prompt: str, hint: str, foot, menu, at: int = 0, text: str = "", chat:
 
     @on.add("up")
     @on.add("down")
+    @on.add("c-r", filter=~chatting)
     def _(event) -> None:
         nonlocal at, shut
-        step = 1 if event.key_sequence[0].key == "down" else -1
+        step = -1 if event.key_sequence[0].key == "up" else 1
         if rows():
             at = (at + step) % len(rows())
+        elif step < 0 and not talk.idle and box.document.on_first_line and (text := talk.take_back()):
+            fill_all(text + ("\n" + box.text if box.text else ""))
         else:
             box.auto_down() if step > 0 else box.auto_up()
             shut = True  # an old message that starts with / opens no menu
 
     @on.add("escape")
     def _(event) -> None:
-        nonlocal shut
-        shut = True
+        nonlocal shut, back
         if not chat:
             event.app.exit(None)
+        elif rows():  # only close the menu
+            pass
+        elif not talk.idle:
+            talk.interrupt()
+        elif not box.text and turns:
+            if back:
+                talk.say("/undo")
+            back = not back
+        shut = True
 
     @on.add("c-c")
     @on.add("c-d", filter=Condition(lambda: not box.text))
-    def _(event) -> None:  # like Claude Code: once clears the box, twice exits
+    def _(event) -> None:  # like Claude Code: it stops pp. Or else once clears the box, twice exits
         nonlocal quits
         if not chat:
             event.app.exit(None)
+        elif not talk.idle:  # esc sends what waits, this one gives it back to you
+            while text := talk.take_back():
+                fill_all(text + ("\n" + box.text if box.text else ""))
+            talk.interrupt()
         elif quits:
-            event.app.exit(exception=EOFError)
+            talk.say(EOFError())
         else:
-            box.reset()
-            quits = True
+            box.reset(append_to_history=True)  # the up arrow brings it back
+            talk.text, quits = "", True
+
+    @on.add("c-r", filter=chatting)
+    @on.add("c-g", filter=chatting)
+    @on.add("c-t", filter=chatting)
+    def _(event) -> None:
+        event.app.exit(event.data)
+
+    @on.add("backspace", filter=right_after)
+    @on.add("c-w", filter=after_mark)
+    @on.add("escape", "backspace", filter=after_mark)
+    def _(event) -> None:  # half a mark would stand for nothing
+        before = box.document.text_before_cursor
+        box.delete_before_cursor(len(before) - mark.search(before.rstrip(" ")).start())
 
     @on.add("c-j")
     @on.add("escape", "enter")
@@ -645,7 +1274,7 @@ def entry(prompt: str, hint: str, foot, menu, at: int = 0, text: str = "", chat:
         box.insert_text("\n")
 
     @on.add("c-v", filter=chatting)
-    def _(event) -> None:
+    def from_clipboard(event) -> None:
         nonlocal say
         name = picture()
         box.insert_text(name + " " if name else "")
@@ -653,14 +1282,12 @@ def entry(prompt: str, hint: str, foot, menu, at: int = 0, text: str = "", chat:
 
     @on.add("<bracketed-paste>")
     def _(event) -> None:
-        text = event.data.replace("\r\n", "\n").replace("\r", "\n")
-        try:
-            files = shlex.split(text) if chat and "\n" not in text.strip() else []
-        except ValueError:  # a quote without its partner
-            files = []
-        if files and all(map(is_picture, files)):  # a file dropped on the window
-            text = " ".join(map(picture, files)) + " "
-        box.insert_text(text)
+        nonlocal say
+        if chat and not event.data:  # some terminals send this when there is a picture in the clipboard
+            return from_clipboard(event)
+        box.insert_text(paste(event.data) if chat else event.data.strip())
+        if gone := len(UNSEEN.findall(event.data)):
+            say = f"Took out {gone} characters that you can not see"
 
     @on.add("s-tab", filter=chatting)
     def _(event) -> None:
@@ -668,16 +1295,24 @@ def entry(prompt: str, hint: str, foot, menu, at: int = 0, text: str = "", chat:
 
     @on.add("c-o", filter=chatting)
     def _(event) -> None:
-        global draft
-        draft = box.text
-        event.app.exit("/config thinking")
+        nonlocal say
+        page.think_aloud()
+        say = f"Thinking is {setting('thinking')}"
+
+    @on.add("c-z", filter=chatting)
+    def _(event) -> None:
+        page.out.write("\033[?2004l")
+        page.out.flush()
+        event.app.renderer._bracketed_paste_enabled = False  # it is on again when the box is back
+        event.app.suspend_to_background()
 
     def below() -> ANSI:
         found, top = rows(), max(0, at - 9)
         lines = [f"{RED}❯ {row}{OFF}" if n == at else f"{DIM}  {row}{OFF}"
                  for n, (row, _) in list(enumerate(found))[top:top + 10]]
-        if quits or say:
-            lines.append(f"{DIM}  {say or 'Press ctrl-c again to exit'}{OFF}")
+        if quits or back or say:
+            again = "Press ctrl-c again to exit" if quits else "Press esc again to take back your last message"
+            lines.append(f"{DIM}  {say or again}{OFF}")
         elif not chat:
             lines.append(f"{DIM}  {foot.replace('COUNT', str(len(found)))}{OFF}")
         return ANSI("\n".join(lines or foot()))
@@ -687,28 +1322,42 @@ def entry(prompt: str, hint: str, foot, menu, at: int = 0, text: str = "", chat:
     start = ANSI(f"{BOLD}{prompt}❯{OFF} ")
     words = Window(BufferControl(box, [PasswordProcessor()] * secret + [grey]), wrap_lines=True,
                    dont_extend_height=True, get_line_prefix=lambda n, wrap: "  " if n or wrap else start)
-    app = Application(Layout(HSplit([Window(height=1, char="─", style="#8a8a8a"), words,
-                                     Window(height=1, char="─", style="#8a8a8a"),
-                                     Window(FormattedTextControl(below), dont_extend_height=True)])),
-                      key_bindings=on, erase_when_done=True)
+    lines = [Window(height=1, char="─", style="#8a8a8a"), words, Window(height=1, char="─", style="#8a8a8a"),
+             Window(FormattedTextControl(below), dont_extend_height=True)]
+    if chat:
+        def part(what) -> ConditionalContainer:
+            return ConditionalContainer(Window(FormattedTextControl(lambda: ANSI(what())), wrap_lines=True,
+                                               dont_extend_height=True), Condition(lambda: bool(what())))
+        lines = [part(talk.frame), part(talk.waiting), Window(height=1), *lines]
+    app = Application(Layout(HSplit(lines), words), key_bindings=on, erase_when_done=True, min_redraw_interval=0.04)
     app.ttimeoutlen = app.timeoutlen = 0.05  # esc alone works at once
-    return app.run()
+    app.output.disable_bracketed_paste = lambda: None  # see keys()
+    app.output.erase_down = lambda: app.output.write_raw("\033[K\0337\033[B\033[J\0338")  # or tmux keeps old boxes
+    return app.run(pre_run=(lambda: talk.up(app)) if chat else None, handle_sigint=False)
 
 def match(row: str, text: str) -> bool:
     return all(word in row.lower() for word in text.lower().split())
 
-def pick(title: str, rows: list[str], at: int = 0, text: str = "", foot: str = "COUNT found, enter, esc") -> int:
-    """Let the user choose a row. Esc gives -1."""
+def pick(title: str, rows: list[str], at: int = 0, text: str = "", foot: str = "COUNT found, enter, esc",
+         find: list[str] | None = None) -> int:
+    """Let the user choose a row. Esc gives -1. What they type is looked up in find, or else in the rows."""
     row = entry(title + " ", "type to search", foot,
-                lambda text: [(row, str(i)) for i, row in enumerate(rows) if match(row, text)], at, text)
+                lambda text: [(rows[i], str(i)) for i, x in enumerate(find or rows) if match(x, text)], at, text)
     return -1 if row is None else int(row)
 
 def setting(name: str) -> str:
-    return config.get(name, SETTINGS[name][1])
+    return config[name] if config.get(name) in SETTINGS[name] else SETTINGS[name][1]
 
 def light() -> bool:  # some terminals say what they are
     say = {"light": True, "dark": False}
     return say.get(setting("colors"), os.getenv("COLORFGBG", "").endswith(("7", "15")))
+
+def change(name: str, choice: str) -> None:
+    config[name], saved = choice, settings()  # another pp may have changed other things
+    write("apis.json", {**saved, "config": {**saved.get("config", {}), name: choice}})
+    if name == "commands":
+        sys.argv[1:] = [a for a in sys.argv[1:] if a != "--ask"] + ["--ask"] * (choice == "ask me")
+    rules()
 
 def settle(words: str) -> None:
     """/config opens the menu, /config NAME takes the next choice, /config NAME CHOICE takes that one."""
@@ -722,14 +1371,9 @@ def settle(words: str) -> None:
         if row < 0 or name not in SETTINGS or choice and choice not in SETTINGS[name][1:]:
             break
         choices = SETTINGS[name][1:]
-        config[name] = choice or choices[(choices.index(setting(name)) + 1) % len(choices)]
-        write("apis.json", {**settings(), "config": config})
-        rules()
-        sys.argv[1:] = [a for a in sys.argv[1:] if a != "--ask"] + ["--ask"] * (setting("commands") == "ask me")
+        change(name, choice or choices[(choices.index(setting(name)) + 1) % len(choices)])
         if words:
             break
-    if words and name == "thinking" and setting(name) == "shown" and last_thoughts:
-        note(last_thoughts.pop().strip().replace("\n", "\n  "))
     for n in [name] if words and name in SETTINGS else names:
         note(f"{n:10}{setting(n):14}{SETTINGS[n][0]}")
 
@@ -832,6 +1476,9 @@ def use(name: str, model: str, effort: str = "auto", context: int = 0, keep: boo
     if keep:
         write("apis.json", {**settings(), "use": now})
 
+def think(level: str) -> None:
+    use(now["api"], now["model"], level, now["context"] or offers(now["api"]).get(now["model"], [0])[0])
+
 def switch(api: str, name: str, about: list) -> None:
     """Take a model and keep the thinking level, if the new one knows it."""
     levels = about[3]
@@ -908,7 +1555,7 @@ def effort(level: str) -> None:
         row = pick("Thinking", rows, levels.index(now["effort"]) if now["effort"] in levels else 0)
         level = levels[row] if row >= 0 else now["effort"]
     if level != now["effort"]:
-        use(now["api"], now["model"], level, now["context"])
+        think(level)
     note(f"Model: {now['model']}, thinking: {level}")
 
 def usage(_: str) -> None:
@@ -944,11 +1591,11 @@ def status(where: str) -> list[str]:
     """The lines below the box: the model and the project, how full it is, the mode."""
     spent, tokens = (sum(u.get(key) or 0 for u in pp.usage) for key in ("cost", "total_tokens"))
     minutes, level = int(time.time() - born) // 60, now["effort"]
-    cells = min(10, -(-int(full()[:-1]) // 10))
+    cells = min(10, -(-int(talk.full[:-1]) // 10))
     look = RED if cells > 7 else ""
     first = [f"{RED}[{now['model']} {LEVELS.get(level, ' ')[0]} {level}]{OFF}", where,
              f"{minutes // 60}h {minutes % 60}m" if minutes > 59 else f"{minutes}m", now["api"]]
-    bar = f"{look}{'█' * cells}{DIM}{'░' * (10 - cells)}{OFF} {look}{full()}{OFF}"
+    bar = f"{look}{'█' * cells}{DIM}{'░' * (10 - cells)}{OFF} {look}{talk.full}{OFF}"
     second = [f"{DIM}Context{OFF} {bar} {DIM}of {limit() // 1000}K{OFF}",
               f"{DIM}Tokens{OFF} {tokens / 1000:.1f}K" * bool(tokens), f"${spent:.3f}" * bool(spent)]
     mode = f"{GREEN}▸ ask before each command" if "--ask" in sys.argv else f"{RED}▸▸ bypass permissions on"
@@ -959,9 +1606,13 @@ def status(where: str) -> list[str]:
 def copy(_: str) -> None:
     tool = next(filter(shutil.which, ("pbcopy", "wl-copy", "xclip")), None)
     said = [m["content"] for m in pp.messages if m["role"] == "assistant" and m["content"]]
-    if not (tool and said):
-        return note("Nothing to copy." if tool else "Install wl-copy or xclip first.")
-    subprocess.run([tool] + ["-selection", "clipboard"] * (tool == "xclip"), input=said[-1].encode())
+    if not said:
+        return note("Nothing to copy.")
+    text = said[-1].encode(errors="replace")
+    if tool and not os.getenv("SSH_TTY"):
+        subprocess.run([tool] + ["-selection", "clipboard"] * (tool == "xclip"), input=text)
+    else:  # most terminals copy it for you, also from far away
+        tell(f"\033]52;c;{base64.b64encode(text).decode()}\a")
     note(f"Copied {len(said[-1])} characters.")
 
 def shell(command: str) -> str:
@@ -976,6 +1627,18 @@ def shell(command: str) -> str:
         except KeyboardInterrupt:
             out += "[I stopped it]"
     return f"\n\nI ran `{command}` myself:\n{out[-16000:]}"
+
+def at_once(text: str) -> bool:
+    """Some commands need not wait until pp is done. True if this was one."""
+    name, *rest = text.split()
+    name = ALIAS.get(name, name)
+    if not (name in ("/usage", "/help", "/copy", "/export") or name == "/effort" and rest and rest[0] in LEVELS or
+            name == "/config" and rest and " ".join(rest[1:]) in SETTINGS.get(rest[0], [])[1:]):
+        return False
+    sent(text)
+    COMMANDS[name][0](" ".join(rest))
+    page.put("\n")
+    return True
 
 def suggest(text: str) -> list[tuple[str, str]]:
     """The menu of the chat box: commands after /, files after @."""
@@ -992,13 +1655,20 @@ def help_me(_: str) -> None:
         note(f"{name:12}{about}")
     note("""
   @FILE       find a file
-  !COMMAND    run it yourself, the output goes along with your next message
-  esc         stop. What you type while pp works goes in at its next step
+  !COMMAND    run it yourself, pp sees it with your next message. With !! never
+  esc         stop, and send what waits. Twice when pp is idle: /undo
+  enter       while pp works: it goes in at the next step. up takes it back
+  up, ctrl-r  what you said before, also last time. ctrl-r searches it
+  ctrl-g      write in your $EDITOR
+  ctrl-t      the whole chat, with all that the commands printed
   ctrl-v      paste a picture. Or drop a file on the window, or write @FILE
-  ctrl-j      a new line, or \\ and enter
+  ctrl-j      a new line, or \\ and enter, or shift-enter in some terminals
   ctrl-o      show or hide what the model thinks
   shift-tab   ask before each command, or not
-  ctrl-c      twice to exit""")
+  ctrl-c      stop, and get back what waits. Twice to exit
+
+  pp -c       go on with the last chat, pp -c "TASK" with a task
+  pp -r       choose an older chat""")
 
 COMMANDS = {"/model": (model, "pick a model"), "/login": (login, "connect another API"),
             "/effort": (effort, "how hard the model thinks"),
@@ -1007,7 +1677,9 @@ COMMANDS = {"/model": (model, "pick a model"), "/login": (login, "connect anothe
             "/resume": (resume, "go on with an older chat in this folder"),
             "/undo": (undo, "take back your last message and what pp did to your files"),
             "/compact": (compact, "sum up a long chat, /compact KEEP says what matters"),
-            "/copy": (copy, "copy the last answer"), "/help": (help_me, "all of this and the keys"),
+            "/copy": (copy, "copy the last answer"),
+            "/export": (export, "write this chat to a file, /export NAME says which"),
+            "/help": (help_me, "all of this and the keys"),
             "/exit": (None, "or ctrl-c twice")}
 ALIAS = {"/clear": "/new", "/rewind": "/undo", "/cost": "/usage", "?": "/help", "/quit": "/exit", "exit": "/exit",
          "quit": "/exit"}
@@ -1017,9 +1689,18 @@ if setting("commands") == "ask me" and "--ask" not in sys.argv:
     sys.argv.append("--ask")
 rules()
 
-going_on = pp.ONCE == "-c"  # pp -c goes on with the last chat
-if going_on:
-    pp.ONCE = ""
+first, *others = [a for a in sys.argv[1:] if a != "--ask"] or [""]
+going_on = {"-c": "last", "--continue": "last", "-r": "", "--resume": ""}.get(first)  # which chat to go on with
+if going_on is not None:
+    pp.ONCE = " ".join(others)
+elif first in ("-h", "--help"):
+    page.out.write("""pp         start a chat
+pp TASK    do this and exit
+pp -c      go on with the last chat in this folder, or pp -c TASK
+pp -r      choose an older chat
+--ask      ask before each command
+""")
+    sys.exit()
 last = settings()["use"]
 if last.get("api") in apis() and last["env"] == ENV_SAYS:  # until you set another PP_BASE or PP_MODEL
     use(last["api"], last["model"], last["effort"], last["context"], keep=False)
@@ -1027,36 +1708,64 @@ elif not FROM_ENV and sys.stdout.isatty():
     model("")
 
 def box() -> str:
-    global draft, aside, going_on
+    """Wait for your next message and give it to pp.py. What is for pp itself is done here."""
+    global aside, going_on
+    talk.working = False
+    page.end()
+    do_later()
     if len(pp.messages) > 1:
+        if pp.messages[-1]["content"] == "Stopped. Redo only if I ask." and turns:
+            heard = bool(page.said.strip() or step) or len(pp.messages) > len(turns[-1]["messages"]) + 2
+            stopped()
+            if not (heard or talk.said or talk.text):
+                unsay()
+                note("Nothing came back yet, so your message is in the box again.")
+        elif (spent := time.time() - talk.since) > 10 and turns:
+            note(f"\n  Worked for {clock(spent)}, done at {time.strftime('%H:%M')}")
         save()
-        page.out.write("\a" * (setting("ready") == "beep"))
+        ring(yours(pp.messages)[-1])
     else:
         new("")
-    if going_on:
+    if going_on is not None:
         print()
-        resume("last")
-    going_on = False
+        with talk.work():
+            resume(going_on)
+    going_on = None
     here.cache_clear()
-    where, hint = branch(), f'Try "{random.choice(TRY)}"' if len(pp.messages) == 1 else ""
     while True:
         page.end()
-        print()
-        start, draft, typing.typed = draft or typing.typed, "", ""
-        text = typing.queue.pop(0) if typing.queue else entry(
-            "", hint, lambda: status(where), suggest, text=start, chat=True)
+        talk.measure()
+        talk.where, talk.hint = branch(), f'Try "{random.choice(TRY)}"' if len(pp.messages) == 1 else ""
+        title("❯")
+        text = talk.hear()
         sent(text)
         name, _, rest = text.partition(" ")
         name = ALIAS.get(name, name)
         if name == "/exit" and not rest:
             raise EOFError
-        if text[0] == "!":
-            aside += shell(text[1:].strip())
-        elif name in COMMANDS:
-            COMMANDS[name][0](rest.strip())
-            aside = "" if name in ("/new", "/resume") else aside
-        else:
-            turns.append({"text": text, "messages": list(pp.messages), "files": {}})
-            del turns[:-50]
-            text, aside = attach(text) + aside, ""
-            return text
+        try:
+            with talk.work():
+                if text[0] == "!":
+                    talk.stop()
+                    said = shell(unfold(text.lstrip("!")).strip())
+                    aside += said * (text[:2] != "!!")
+                elif name in COMMANDS:
+                    COMMANDS[name][0](unfold(rest).strip())
+                    aside = "" if name in ("/new", "/resume") else aside
+                elif re.fullmatch("/[a-z-]+", name) and not os.path.exists(name):
+                    like = difflib.get_close_matches(name, COMMANDS, 1, 0.5)
+                    note(f"There is no {name}." + f" Did you mean {like[0]}?" * bool(like))
+                    talk.stop()
+                    talk.text = text + ("\n" + talk.text if talk.text else "")
+                else:
+                    break
+        except KeyboardInterrupt:
+            print(f"\n{RED}Interrupted{OFF}")
+    turns.append({"text": text, "messages": list(pp.messages), "files": {}, "aside": aside})
+    del turns[:-50]
+    text, aside, talk.since = attach(text) + aside, "", time.time()
+    return text
+
+if going_on is not None and pp.ONCE:  # pp.py does not ask for the box then
+    resume(going_on)
+    going_on = None
