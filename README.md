@@ -48,7 +48,7 @@ alias pp="~/.pp/venv/bin/python $PWD/pp.py"     # now it works in any folder
 
 pp                    # choose an API and a model, then chat
 pp "fix the tests"    # do one thing, then exit
-pp -c                 # go on with the last chat in this folder, pp -c "and now the docs" does one thing more
+pp -c                 # go on with the last chat in this folder
 pp -r                 # choose an older chat
 ```
 
@@ -65,21 +65,22 @@ The list comes from [models.dev](https://github.com/anomalyco/models.dev), an op
 
 ## In the box!
 
-![pp fixes a bug: the command, the diff, the answer, and the box to type in](assets/box.svg)
+![pp fixes a bug and runs the checks, while you already type what comes next](assets/box.svg)
 
-**Type `/` and every command shows up!** The arrows and enter choose one. `@` finds a file.
+**It works, you type!** The box never goes away. `pp` hears you at its next step, `esc` sends it right now, `up` takes it back!
 
-- **Every edit is a diff!** However the model changes a file, with `sed`, Python or `cat`, you see the lines, red and green.
-- **The box never goes away!** Type while it works, and it hears you at its next step, not when all is done. `esc` sends it right now, `up` takes it back!
-- **Stopped it halfway?** It remembers how far it got!
-- **Just tell it!** "Hide your commands", "think harder", "one status line, please": `pp` changes its own settings!
+- **Type `/`, see every command!** Type `@`, find any file!
+- **Every edit is a diff!** With `sed`, Python or `cat`, however the model does it: you see the lines, red and green.
 - **Changed your mind? `/undo`!** Your message and its edits are taken back, both or just one!
-- **A long paste is one short mark!** `[Pasted text #1 +120 lines]` in the box, every line for the model.
-- **Show it a picture!** `ctrl-v` pastes one. Or drop a file on the window, or write `@shot.png`.
-- **Thinking stays out of your way!** You see how long it takes. `ctrl-o` shows it, and `ctrl-t` shows the whole chat with every line of output!
+- **Just tell it!** "Hide your commands", "think harder", "one status line, please": `pp` changes its own settings!
+- **Paste anything!** A picture with `ctrl-v`. Or a long text, one short mark in the box: `[Pasted text #1 +120 lines]`.
+- **Nothing gets lost!** Every step is saved. `pp -c` goes on after a closed window, and `esc` halfway leaves it knowing how far it got.
 - **Always in sight!** The model, how hard it thinks, your git branch, how full the context is, tokens, and the cost if your server reports it.
 
-| In the box | |
+<details>
+<summary><b>Every command and key</b></summary>
+
+| Type or press | |
 |---|---|
 | `/model` | pick a model from all your APIs, then how hard it thinks. `/model NAME` finds it faster |
 | `/login` | connect another API |
@@ -103,9 +104,12 @@ The list comes from [models.dev](https://github.com/anomalyco/models.dev), an op
 | `ctrl-t` | the whole chat, with all that the commands printed |
 | `ctrl-j` | a new line, `\` and enter does it too, and `shift-enter` in some terminals |
 
-**Your taste, your settings!** `/config` remembers them:
+</details>
 
-| | |
+<details>
+<summary><b>Your taste, your settings!</b> <code>/config</code> remembers them</summary>
+
+| Setting | Choices, the first is what you get |
 |---|---|
 | `thinking` | hidden, shown |
 | `diffs` | shown, hidden |
@@ -118,6 +122,8 @@ The list comes from [models.dev](https://github.com/anomalyco/models.dev), an op
 | `rules` of your own | read, ignored |
 | `colors` | auto, dark, light |
 
+</details>
+
 All of this lives in [`pp_ui.py`](pp_ui.py), 1,771 more lines. Optional! Delete it and `pp` still works!
 [rich](https://github.com/Textualize/rich) draws the answers, [prompt_toolkit](https://github.com/prompt-toolkit/python-prompt-toolkit) the box.
 
@@ -125,9 +131,16 @@ All of this lives in [`pp_ui.py`](pp_ui.py), 1,771 more lines. Optional! Delete 
 > **Bypass permissions is on by default!** `pp` runs every command at once, with all the rights you have, and there is no sandbox.
 > Use a container, or start it with `--ask` to confirm each command.
 
-Rather no questions? `PP_KEY=sk-...` talks to DeepSeek at once, `PP_BASE` is for another address and `PP_MODEL` for another model, `PP_MODEL="deepseek-v4-pro high"` with a thinking level. Scripts without a terminal only know these three. macOS and Linux.
-
 ## The fine print
+
+- `pp` speaks the OpenAI chat format, nothing else, so subscriptions, Bedrock and Vertex do not work. Tried with models of DeepSeek, OpenAI, Anthropic, Google, Moonshot, Zhipu and Alibaba, all through LiteLLM. Something else breaks? Tell us!
+- For macOS and Linux. So far it is tested on macOS only.
+- Your keys, your chats and what you type are plain text in `~/.pp`, for your user only.
+- Your rules go to the model you chose. The start shows which files.
+- There is no benchmark score yet.
+
+<details>
+<summary><b>All the details</b></summary>
 
 - A command stops after 5 minutes, and very long output is cut in the middle. Servers started with `&` keep running.
 - Near 367,000 tokens, where Claude Code does it on a 1M model, the model writes a summary and goes on from there. Your task and the last step stay word for word. The size is an estimate, and so is the percentage under the box. For smaller models it is half their window, `PP_COMPACT` sets your own size.
@@ -139,10 +152,11 @@ Rather no questions? `PP_KEY=sk-...` talks to DeepSeek at once, `PP_BASE` is for
 - What you type is kept in `~/.pp/history.jsonl`, with long pastes, as plain text that only your user can read.
 - Rules come from `AGENTS.md` and `CLAUDE.md` in this folder and all folders above it, and from the first of `~/.pp/AGENTS.md`, `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`. They go to the model you chose. The start shows which ones.
 - Pictures need a model that can see. Copies are in `~/.pp/pictures`, the last 100. After a `/compact`, the model has the older ones only in words. On Linux, `ctrl-v` needs `wl-paste` or `xclip`.
-- `pp` speaks the OpenAI chat format, nothing else, so subscriptions, Bedrock and Vertex do not work. Tried with models of DeepSeek, OpenAI, Anthropic, Google, Moonshot, Zhipu and Alibaba, all through LiteLLM. Something else breaks? Tell us!
 - Your keys are in `~/.pp/apis.json`, as plain text that only your user can read. Prefer a password manager? Type `$NAME` for a variable or `!command` for a command that prints the key.
 - Chats are saved as plain text in `~/.pp`, the last 20 per folder. Only your user can open them.
-- There is no SWE-bench score yet.
+- Without the menus: `PP_KEY=sk-...` talks to DeepSeek at once, `PP_BASE` is for another address and `PP_MODEL` for another model, `PP_MODEL="deepseek-v4-pro high"` with a thinking level. Scripts without a terminal only know these three.
+
+</details>
 
 ## 中文
 
@@ -150,14 +164,17 @@ Rather no questions? `PP_KEY=sk-...` talks to DeepSeek at once, `PP_BASE` is for
 
 **模型能力拉到最满，给模型的限制降到最少！** 没有规划器，没有路由，没有规则手册，没有步数上限，也不弹权限确认。给它一个 shell 和你的任务，剩下的让模型自己决定！
 
-**默认就是 bypass permissions！** 命令直接执行，用的是你自己的全部权限，没有沙箱，请在容器里用。想逐条确认就加 `--ask`。
+- **模型随便挑！** 三百来家 API，自己的 LiteLLM、Ollama 也行！第一次打开选好就记住，聊到一半也能 `/model` 换！
+- **它干活，你打字！** 输入框一直在，随时插话，下一步就听到！等不及按 `esc` 马上送出，说错了按上键收回！
+- **敲 `/` 列出所有命令**，`@` 找文件！
+- **改了什么一眼看清！** 每次改文件都有红绿 diff，改坏了就 `/undo`，对话和文件一起退回去！
+- **想改设置直接说！** 「把命令藏起来」「想得深一点」，它自己改！
+- **随便贴！** `ctrl-v` 贴截图，长文本贴进来只占一行！
+- **丢不了！** 每一步都存盘，关了窗口用 `pp -c` 接着来！
 
-第一次打开先选 API 再选模型，三百来家随便挑，自己的 LiteLLM、Ollama 也行！**敲 `/` 就列出所有命令**，`@` 找文件！改了哪个文件，就用红绿 diff 给你看！思考过程默认收起来，`ctrl-o` 展开！
+> [!WARNING]
+> **默认就是 bypass permissions！** 命令直接执行，用的是你自己的全部权限，没有沙箱，请在容器里用。想逐条确认就加 `--ask`。
 
-**它干活的时候输入框一直在**，随时插话，下一步就听到！等不及就按 `esc` 马上送出，说错了按上键收回！想改设置直接说，比如「把命令藏起来」「想得深一点」，它自己改！改坏了就 `/undo`，对话和文件一起退回去！`ctrl-v` 直接贴截图！长文本贴进来只占一行！上键和 `ctrl-r` 翻以前说过的话，`ctrl-g` 用编辑器写，`ctrl-t` 看完整记录，`/export` 导出聊天！每一步都存盘，关了窗口用 `pp -c` 接着来！
-
-输入框下面一直显示模型、思考强度、git 分支、上下文用了多少！`/model` 换模型，`/effort` 调思考强度，`/usage` 看用量，`/resume` 挑一个旧对话接着聊，`!命令` 自己跑一条，`shift-tab` 切换要不要逐条确认！思考、diff、命令输出、状态栏显示多少，都在 `/config` 里改！
-
-这些都在 `pp_ui.py` 里，另外 1,771 行，可有可无，删掉也照样能用。它要装 `rich` 和 `prompt_toolkit` 两个包，装法见上面。
+装法见上面的 [Let's get started!](#lets-get-started) 界面都在 `pp_ui.py` 里，另外 1,771 行，要装 `rich` 和 `prompt_toolkit` 两个包。可有可无，删掉也照样能用！
 
 MIT licensed.
