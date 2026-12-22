@@ -37,19 +37,29 @@ Models got smart. So stop telling them how to work!
 ![Lines of code and packages installed, pp against eight other agent projects](assets/compare.svg)
 
 <sub>Counted on 2026-12-22 from PyPI: mini-swe-agent 3.1.0, smolagents 1.26.1, AutoGen 0.7.5 (agentchat + core), Aider 0.86.2,
-LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py`, without the optional `pp_ui.py` (266 lines). They also do far more than `pp`.</sub>
+LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py`, without the optional `pp_ui.py` (451 lines). They also do far more than `pp`.</sub>
 
 ## Let's get started!
 
 ```bash
 curl -fsSLO "https://raw.githubusercontent.com/hllqkb/pp/main/{pp,pp_ui}.py"
 alias pp="python3 $PWD/pp.py"     # now it works in any folder
-export PP_KEY=sk-...              # your DeepSeek key
 python3 -m pip install rich       # optional: answers in Markdown
 
-pp                                # chat
+pp                                # choose an API and a model, then chat
 pp "fix the tests"                # do one thing, then exit
 ```
+
+## Any model! You choose!
+
+![The first start of pp: a list of APIs to choose from](assets/pick.svg)
+
+**Some 300 APIs, thousands of models, one menu!** The first start asks for an API and its key, then for a model. `pp` remembers both!
+Your own LiteLLM, vLLM or Ollama works too. Change your mind in the middle of a chat? `/model`, and the new model reads on where the old one stopped!
+
+The list comes from [models.dev](https://github.com/anomalyco/models.dev), an open database that [Pi](https://github.com/earendil-works/pi) builds its list from too.
+
+## In the box!
 
 ![An answer of pp in Markdown, and its input box](assets/box.svg)
 
@@ -57,8 +67,9 @@ The line under the box always shows the model, how hard it thinks, how full the 
 
 | In the box | |
 |---|---|
-| `/model NAME` | use another model, `tab` completes the name |
-| `/effort LEVEL` | how hard it thinks, from `none` to `max` |
+| `/model` | pick a model from all your APIs, `/model NAME` takes it directly |
+| `/login` | connect another API |
+| `/effort` | how hard it thinks, `/effort high` sets it directly |
 | `/usage` | context, tokens, cache hits and cost |
 | `/copy` | copy the last answer |
 | `!COMMAND` | run it yourself, the output goes along with your next message |
@@ -72,21 +83,23 @@ The line under the box always shows the model, how hard it thinks, how full the 
 
 Type while it works, and your message is sent next!
 
-The box, the commands, the saved chats and the Markdown live in [`pp_ui.py`](pp_ui.py), 266 more lines. Optional! Delete it and `pp` still works!
+The box, the commands, the saved chats and the Markdown live in [`pp_ui.py`](pp_ui.py), 451 more lines. Optional! Delete it and `pp` still works!
 The drawing is done by [rich](https://github.com/Textualize/rich).
 
 > [!WARNING]
 > **Bypass permissions is on by default!** `pp` runs every command at once, with all the rights you have, and there is no sandbox.
 > Use a container, or start it with `--ask` to confirm each command.
 
-Another server? Set `PP_BASE`, such as `http://localhost:4000/v1` for LiteLLM. Another model from the start? `PP_MODEL=deepseek-v4-pro`, or `PP_MODEL="deepseek-v4-pro high"` with a thinking level. macOS and Linux.
+Rather no questions? `PP_KEY=sk-...` talks to DeepSeek at once, `PP_BASE` is for another address and `PP_MODEL` for another model, `PP_MODEL="deepseek-v4-pro high"` with a thinking level. Scripts without a terminal only know these three. macOS and Linux.
 
 ## The fine print
 
 - A command stops after 5 minutes, and very long output is cut in the middle. Servers started with `&` keep running.
-- Near 367,000 tokens, where Claude Code does it on a 1M model, the model writes a summary and goes on from there. Your task and the last step stay word for word. The size is an estimate, and so is the percentage under the box. For a model with a 200K window set `PP_COMPACT=100000`.
+- Near 367,000 tokens, where Claude Code does it on a 1M model, the model writes a summary and goes on from there. Your task and the last step stay word for word. The size is an estimate, and so is the percentage under the box. For smaller models it is half their window, `PP_COMPACT` sets your own size.
 - When the connection drops or the server is busy, `pp` tries again for about two minutes.
 - Which thinking levels work depends on the model and the server. If yours does not know a level, it says so, and `/effort auto` takes it back.
+- `pp` speaks the OpenAI chat format, nothing else, so subscriptions, Bedrock and Vertex do not work. Tried with models of DeepSeek, OpenAI, Anthropic, Google, Moonshot, Zhipu and Alibaba, all through LiteLLM. Something else breaks? Tell us!
+- Your keys are in `~/.pp/apis.json`, as plain text that only your user can read. Prefer a password manager? Type `$NAME` for a variable or `!command` for a command that prints the key.
 - Chats are saved as plain text in `~/.pp`, the last 20 per folder. Only your user can open them.
 - There is no SWE-bench score yet.
 
@@ -98,8 +111,8 @@ Another server? Set `PP_BASE`, such as `http://localhost:4000/v1` for LiteLLM. A
 
 **默认就是 bypass permissions！** 命令直接执行，用的是你自己的全部权限，没有沙箱，请在容器里用。想逐条确认就加 `--ask`。
 
-输入框下面一直显示模型、思考强度、上下文用了多少！`/model` 换模型，`/effort` 调思考强度，`/usage` 看用量，`/copy` 复制回答，`!命令` 自己跑一条，`/resume` 接着上次聊，`/compact` 手动压缩，Tab 补全！
+输入框下面一直显示模型、思考强度、上下文用了多少！第一次打开先选 API 再选模型，三百来家随便挑，自己的 LiteLLM、Ollama 也行！`/model` 随时换，`/effort` 调思考强度，`/usage` 看用量，`/copy` 复制回答，`!命令` 自己跑一条，`/resume` 接着上次聊，`/compact` 手动压缩，Tab 补全！
 
-这些和 Markdown 显示都在 `pp_ui.py` 里，另外 266 行，可有可无，删掉也照样能用。Markdown 要先 `pip install rich`。
+这些和 Markdown 显示都在 `pp_ui.py` 里，另外 451 行，可有可无，删掉也照样能用。Markdown 要先 `pip install rich`。
 
 MIT licensed.
