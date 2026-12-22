@@ -148,7 +148,7 @@ All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.p
 ## The fine print
 
 - `pp` speaks the OpenAI chat format, nothing else, so subscriptions, Bedrock and Vertex do not work. Tried with models of DeepSeek, OpenAI, Anthropic, Google, Moonshot, Zhipu and Alibaba through LiteLLM, and directly with Google, Zhipu and ModelScope. Something else breaks? Tell us!
-- For macOS and Linux. Each release is installed and started on Linux, but real chats are tested on macOS only. Not for Windows.
+- For macOS and Linux, and on Windows inside WSL. Not for Windows itself.
 - Your keys, your chats and what you type are plain text in `~/.pp`, for your user only.
 - Your rules go to the model you chose. The start shows which files.
 - There is no benchmark score yet.
