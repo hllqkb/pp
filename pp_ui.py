@@ -291,7 +291,7 @@ def model(name: str) -> None:
         return login("")
     if row >= 0:
         use(*all_of_them[row][:2], context=all_of_them[row][2][0])
-    note(f"Model: {pp.options['model']}")
+    note(f"Model: {now['model']}" if now["api"] in names else "No model yet. /model picks one, /login connects an API.")
 
 def login(_: str) -> None:
     """Connect an API: choose it, give the key, choose a model."""
