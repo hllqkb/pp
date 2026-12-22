@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pp-agent"
+version = "0.1.0"
+description = "The whole code agent. Just 50 lines! One tool, any OpenAI-compatible API, streaming and context compaction included."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+dependencies = ["rich>=13", "prompt_toolkit>=3.0.40"]
+keywords = ["ai", "agent", "coding-agent", "cli", "llm"]
+classifiers = ["Environment :: Console", "Operating System :: MacOS", "Operating System :: POSIX :: Linux"]
+
+[project.urls]
+Source = "https://github.com/hllqkb/pp"
+
+[project.scripts]
+pp = "pp_start:main"
+
+[tool.setuptools]
+py-modules = ["pp", "pp_ui", "pp_start"]

@@ -6,6 +6,8 @@
 
 **Maximum model! Minimum harness!**
 
+[Install](#lets-get-started) · [Any model](#any-model-you-choose) · [In the box](#in-the-box) · [The fine print](#the-fine-print) · [中文](#中文)
+
 ![lines](https://img.shields.io/badge/lines-just%2050!-b5432f?style=for-the-badge)
 ![dependencies](https://img.shields.io/badge/dependencies-zero!-4f6b2a?style=for-the-badge)
 ![tools](https://img.shields.io/badge/tools-only%20bash!-2f5d7c?style=for-the-badge)
@@ -37,22 +39,24 @@ Models got smart. So stop telling them how to work!
 ![Lines of code and packages installed, pp against eight other agent projects](assets/compare.svg)
 
 <sub>Counted on 2026-12-22 from PyPI: mini-swe-agent 3.1.0, smolagents 1.26.1, AutoGen 0.7.5 (agentchat + core), Aider 0.86.2,
-LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py`, without the optional `pp_ui.py` (1,771 lines). They also do far more than `pp`.</sub>
+LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py`, without the optional `pp_ui.py` (1,853 lines). They also do far more than `pp`.</sub>
 
 ## Let's get started!
 
 ```bash
-curl -fsSLO "https://raw.githubusercontent.com/hllqkb/pp/main/{pp,pp_ui}.py"
-python3 -m venv ~/.pp/venv && ~/.pp/venv/bin/pip install rich prompt_toolkit
-alias pp="~/.pp/venv/bin/python $PWD/pp.py"     # now it works in any folder
+uv tool install git+https://github.com/hllqkb/pp     # or: pipx install git+https://github.com/hllqkb/pp
+pp
+```
 
-pp                    # choose an API and a model, then chat
+**That's it!** The first start says hello, asks for an API and a model, and shows you every setting with a live preview!
+
+```bash
 pp "fix the tests"    # do one thing, then exit
 pp -c                 # go on with the last chat in this folder
 pp -r                 # choose an older chat
 ```
 
-Only the 50 lines, with nothing to install? Leave out `pp_ui.py`, and `PP_KEY=sk-... python3 pp.py` is all you need!
+Only the 50 lines, with nothing to install? Save [`pp.py`](pp.py), and `PP_KEY=sk-... python3 pp.py` is all you need!
 
 ## Any model! You choose!
 
@@ -65,7 +69,9 @@ The list comes from [models.dev](https://github.com/anomalyco/models.dev), an op
 
 ## In the box!
 
-![pp fixes a bug and runs the checks, while you already type what comes next](assets/box.svg)
+![pp fixes a bug and runs the tests, while you already type what comes next](assets/demo.svg)
+
+<sub>A real run with deepseek-flash, played at 1.5x speed.</sub>
 
 **It works, you type!** The box never goes away. `pp` hears you at its next step, `esc` sends it right now, `up` takes it back!
 
@@ -121,10 +127,11 @@ The list comes from [models.dev](https://github.com/anomalyco/models.dev), an op
 | `ready`, when `pp` is done or asks you | quiet, beep, notify (if your terminal can) |
 | `rules` of your own | read, ignored |
 | `colors` | auto, dark, light |
+| `intro`, the two p walk in at the start | first time, always, never |
 
 </details>
 
-All of this lives in [`pp_ui.py`](pp_ui.py), 1,771 more lines. Optional! Delete it and `pp` still works!
+All of this lives in [`pp_ui.py`](pp_ui.py), 1,853 more lines. Optional! `pp.py` works without it!
 [rich](https://github.com/Textualize/rich) draws the answers, [prompt_toolkit](https://github.com/prompt-toolkit/python-prompt-toolkit) the box.
 
 > [!WARNING]
@@ -175,6 +182,8 @@ All of this lives in [`pp_ui.py`](pp_ui.py), 1,771 more lines. Optional! Delete 
 > [!WARNING]
 > **默认就是 bypass permissions！** 命令直接执行，用的是你自己的全部权限，没有沙箱，请在容器里用。想逐条确认就加 `--ask`。
 
-装法见上面的 [Let's get started!](#lets-get-started) 界面都在 `pp_ui.py` 里，另外 1,771 行，要装 `rich` 和 `prompt_toolkit` 两个包。可有可无，删掉也照样能用！
+**一行装好！** `uv tool install git+https://github.com/hllqkb/pp`，再敲 `pp`！没有 uv 就把 `uv tool` 换成 `pipx`！第一次打开有入场动画，选好 API 和模型，再过一遍设置，边改边看效果！
+
+界面都在 `pp_ui.py` 里，另外 1,853 行，用到 `rich` 和 `prompt_toolkit` 两个包。可有可无，只拿 `pp.py` 一个文件也照样能用！
 
 MIT licensed.

@@ -62,7 +62,8 @@ SETTINGS = {  # name: what it is about, then the choices. The first one is what 
     "rules": ["your own, from ~/.pp, Claude Code or Codex", "read", "ignored"],
     "status": ["the lines below the box", "full", "one line", "hidden"],
     "title": ["the chat in the tab of the terminal", "shown", "hidden"],
-    "colors": ["for a dark or a light terminal", "auto", "dark", "light"]}
+    "colors": ["for a dark or a light terminal", "auto", "dark", "light"],
+    "intro": ["the two p walk in when pp starts", "first time", "always", "never"]}
 SKIP = {"node_modules", "venv", "env", "__pycache__", "dist", "build", "target", "vendor"}
 HOME = os.path.expanduser("~/.pp")
 CHATS = f"{HOME}/" + os.getcwd().replace("/", "-")[-200:]
@@ -1158,7 +1159,8 @@ def compact(focus: str) -> None:
         return note("Nothing to compact yet.")
     pp.compact(focus)
 
-def entry(prompt: str, hint: str, foot, menu, at: int = 0, text: str = "", chat: bool = False, secret: bool = False):
+def entry(prompt: str, hint: str, foot, menu, at: int = 0, text: str = "", chat: bool = False, secret: bool = False,
+          more: str = ""):
     """The box you type in. menu(text) gives the rows below it: what you see, what you get. Esc gives None."""
     talk.stop()  # unless this is it
     shut, quits, back, say = False, False, False, ""
@@ -1307,14 +1309,16 @@ def entry(prompt: str, hint: str, foot, menu, at: int = 0, text: str = "", chat:
         event.app.suspend_to_background()
 
     def below() -> ANSI:
-        found, top = rows(), max(0, at - 9)
+        found, top = rows(), max(0, at - 10)
         lines = [f"{RED}❯ {row}{OFF}" if n == at else f"{DIM}  {row}{OFF}"
-                 for n, (row, _) in list(enumerate(found))[top:top + 10]]
+                 for n, (row, _) in list(enumerate(found))[top:top + 11]]
         if quits or back or say:
             again = "Press ctrl-c again to exit" if quits else "Press esc again to take back your last message"
             lines.append(f"{DIM}  {say or again}{OFF}")
         elif not chat:
             lines.append(f"{DIM}  {foot.replace('COUNT', str(len(found)))}{OFF}")
+            if len(lines) + 4 + more.count("\n") < shutil.get_terminal_size().lines:
+                lines.append(more)
         return ANSI("\n".join(lines or foot()))
 
     box.on_text_changed += typed
@@ -1339,10 +1343,11 @@ def match(row: str, text: str) -> bool:
     return all(word in row.lower() for word in text.lower().split())
 
 def pick(title: str, rows: list[str], at: int = 0, text: str = "", foot: str = "COUNT found, enter, esc",
-         find: list[str] | None = None) -> int:
+         find: list[str] | None = None, more: str = "") -> int:
     """Let the user choose a row. Esc gives -1. What they type is looked up in find, or else in the rows."""
     row = entry(title + " ", "type to search", foot,
-                lambda text: [(rows[i], str(i)) for i, x in enumerate(find or rows) if match(x, text)], at, text)
+                lambda text: [(rows[i], str(i)) for i, x in enumerate(find or rows) if match(x, text)], at, text,
+                more=more)
     return -1 if row is None else int(row)
 
 def setting(name: str) -> str:
@@ -1359,14 +1364,33 @@ def change(name: str, choice: str) -> None:
         sys.argv[1:] = [a for a in sys.argv[1:] if a != "--ask"] + ["--ask"] * (choice == "ask me")
     rules()
 
-def settle(words: str) -> None:
+def sample() -> str:
+    """A small piece of a chat, to see what the settings do."""
+    ink, red, green = ("16", "224", "194") if light() else ("255", "52", "22")
+    shown = {name: setting(name) != "hidden" for name in ("thinking", "bash", "diffs", "output")}
+    lines = [f"{DIM}The discount is a share, so it has to be multiplied.{OFF}" if shown["thinking"] else
+             f"{DIM}✻ Thought for 2s (ctrl-o to see it){OFF}"]
+    if shown["bash"] or setting("commands") == "ask me":
+        lines.append(f"{GREEN}●{OFF} {BOLD}Bash{OFF} {DIM}python3 fix.py && python3 test_cart.py{OFF}")
+    if setting("commands") == "ask me":
+        lines.append("run? [y/N] y")
+    if shown["output"] and shown["bash"]:
+        lines.append(f"  {DIM}⎿  8 tests, all ok{OFF}")
+    if shown["diffs"]:
+        lines += [f"  {BOLD}Edited cart.py{OFF} {DIM}+1 -1{OFF}",
+                  f"  \033[48;5;{red};38;5;{ink}m    3 -     return sum(prices) - discount        {OFF}",
+                  f"  \033[48;5;{green};38;5;{ink}m    3 +     return sum(prices) * (1 - discount)  {OFF}"]
+    return "\n".join(["", *("  " + line for line in lines)])
+
+def settle(words: str, welcome: bool = False) -> None:
     """/config opens the menu, /config NAME takes the next choice, /config NAME CHOICE takes that one."""
     name, _, choice = words.partition(" ")
     names, row = list(SETTINGS), 0
     while row >= 0:
         if not words:
             rows = [f"{n:10}{setting(n):14}{SETTINGS[n][0]}" for n in names]
-            row = pick("Settings", rows, row, foot="enter changes it, esc")
+            foot = "enter changes it, esc" + " starts pp. /config opens this again" * welcome
+            row = pick("Make it yours" if welcome else "Settings", rows, row, foot=foot, more=sample())
             name, choice = names[row], ""
         if row < 0 or name not in SETTINGS or choice and choice not in SETTINGS[name][1:]:
             break
@@ -1374,7 +1398,7 @@ def settle(words: str) -> None:
         change(name, choice or choices[(choices.index(setting(name)) + 1) % len(choices)])
         if words:
             break
-    for n in [name] if words and name in SETTINGS else names:
+    for n in [name] if words and name in SETTINGS else [] if welcome else names:
         note(f"{n:10}{setting(n):14}{SETTINGS[n][0]}")
 
 def get(url: str, headers: dict, seconds: int):
@@ -1425,6 +1449,9 @@ def settings() -> dict:
 
 def apis() -> dict:
     return {**({ENV: FROM_ENV} if FROM_ENV else {}), **settings()["apis"]}
+
+def connected() -> bool:
+    return apis().get(now["api"], {}).get("base") == pp.BASE
 
 def headers(api: dict) -> dict:
     key = api["key"]  # the key itself, $NAME of a variable, or !COMMAND that prints it
@@ -1689,6 +1716,48 @@ if setting("commands") == "ask me" and "--ask" not in sys.argv:
     sys.argv.append("--ask")
 rules()
 
+def walk_in(slowly: bool) -> None:
+    """Two letters p hop in, bump into each other and blink. Any key ends it."""
+    wide, high = shutil.get_terminal_size()
+    if wide < 60 or high < 12 or os.getenv("TERM") == "dumb":
+        return
+    says = ["pp", "The whole code agent. Just 50 lines!", "Maximum model! Minimum harness!"]
+    looks = [BOLD, "", DIM]
+    def draw(left: int, right: int, seconds: float, up: tuple = (0, 0), eyes: str = "▀", said: int = 0) -> bool:
+        rows = [[" "] * 58 for _ in range(4)]
+        for x, lift in zip((left, right), up):
+            for y, row in enumerate((f"█{eyes}█{eyes}█", "█████", "██")):
+                for i, ink in enumerate(row):
+                    if 0 <= x + i < 58:
+                        rows[1 + y - lift][x + i] = ink
+        lines = [f"{RED}{''.join(row).rstrip()}{OFF}" for row in rows]
+        for y, (text, look) in enumerate(zip(says, looks)):
+            if said:
+                lines[1 + y] = f"{RED}{''.join(rows[1 + y][:14])}{OFF}{look}{text[:said]}{OFF}"
+        page.out.write("\033[?2026h\r" + "\n".join(line + "\033[K" for line in lines) + "\033[3A\r\033[?2026l")
+        page.out.flush()
+        return bool(select.select([0], [], [], seconds)[0])
+    def play():
+        for n in range(15):
+            yield draw(n // 2 - 6, 49 - 3 * n, 0.045, (n // 2 % 2, (n + 1) // 2 % 2))
+        yield draw(1, 7, 0.06)
+        yield draw(0, 9, 0.06, (0, 1))
+        yield draw(1, 7, 0.25)
+        for eyes in "█▀█▀":
+            yield draw(1, 7, 0.1, eyes=eyes)
+        for said in range(1, 38, 2 if slowly else 4):
+            yield draw(1, 7, 0.03, said=said)
+        yield draw(1, 7, 1.2 if slowly else 0.2, said=99)
+    page.out.write("\033[?25l")
+    try:
+        if any(play()) and slowly:  # a menu comes next, and this key was not for it
+            os.read(0, 1024)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        page.out.write("\r\033[J\033[?25h")
+        page.out.flush()
+
 first, *others = [a for a in sys.argv[1:] if a != "--ask"] or [""]
 going_on = {"-c": "last", "--continue": "last", "-r": "", "--resume": ""}.get(first)  # which chat to go on with
 if going_on is not None:
@@ -1701,11 +1770,19 @@ pp -r      choose an older chat
 --ask      ask before each command
 """)
     sys.exit()
+chatting = going_on is None and not pp.ONCE and sys.stdout.isatty()
+welcome = chatting and "welcomed" not in settings()
+if chatting and (setting("intro") == "always" or welcome and setting("intro") != "never"):
+    walk_in(slowly=welcome)
 last = settings()["use"]
 if last.get("api") in apis() and last["env"] == ENV_SAYS:  # until you set another PP_BASE or PP_MODEL
     use(last["api"], last["model"], last["effort"], last["context"], keep=False)
 elif not FROM_ENV and sys.stdout.isatty():
     model("")
+if welcome:
+    settle("", welcome=True)
+    with contextlib.suppress(OSError):
+        write("apis.json", {**settings(), "welcomed": True})
 
 def box() -> str:
     """Wait for your next message and give it to pp.py. What is for pp itself is done here."""
@@ -1758,7 +1835,12 @@ def box() -> str:
                     talk.stop()
                     talk.text = text + ("\n" + talk.text if talk.text else "")
                 else:
-                    break
+                    if not connected():
+                        note("No model is connected yet, so that comes first.")
+                        model("")
+                    if connected():
+                        break
+                    talk.text = text
         except KeyboardInterrupt:
             print(f"\n{RED}Interrupted{OFF}")
     turns.append({"text": text, "messages": list(pp.messages), "files": {}, "aside": aside})
