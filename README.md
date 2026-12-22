@@ -24,9 +24,9 @@
 
 - **Only one file!** Read it in two minutes, then change anything you like.
 - **Only one tool!** Bash already reads, searches, edits, tests and commits.
-- **Only one line of prompt!** `You are pp, coding in <folder> on <system>. Verify your work.`
+- **Only one line of prompt!** `You are pp, coding in <folder> on <system>. Verify your work.` Your own `AGENTS.md` or `CLAUDE.md` is added, if you have one.
 - **Zero dependencies!** Nothing but the Python standard library.
-- **Streaming and context compaction? Included!** Yes, in the same 50 lines!
+- **Streaming? Context compaction like Claude Code? Retries when the network drops? Included!** Yes, in the same 50 lines!
 
 ## Maximum model! Minimum harness!
 
@@ -37,21 +37,31 @@ Models got smart. So stop telling them how to work!
 ![Lines of code and packages installed, pp against eight other agent projects](assets/compare.svg)
 
 <sub>Counted on 2026-12-22 from PyPI: mini-swe-agent 3.1.0, smolagents 1.26.1, AutoGen 0.7.5 (agentchat + core), Aider 0.86.2,
-LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py`, without the optional 40 line input box. They also do far more than `pp`.</sub>
+LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py`, without the optional `pp_ui.py` (132 lines). They also do far more than `pp`.</sub>
 
 ## Let's get started!
 
 ```bash
 curl -fsSLO "https://raw.githubusercontent.com/hllqkb/pp/main/{pp,pp_ui}.py"
+alias pp="python3 $PWD/pp.py"     # now it works in any folder
 export PP_KEY=sk-...              # your DeepSeek key
+python3 -m pip install rich       # optional: answers in Markdown
 
-python3 pp.py                     # chat
-python3 pp.py "fix the tests"     # do one thing, then exit
+pp                                # chat
+pp "fix the tests"                # do one thing, then exit
 ```
 
-![pp waiting for a task in its input box](assets/box.svg)
+![An answer of pp in Markdown, and its input box](assets/box.svg)
 
-The box, `?` and `/new` live in [`pp_ui.py`](pp_ui.py), 40 more lines. Optional! Delete it and `pp` still works!
+| In the box | |
+|---|---|
+| `/resume` | go on with the last chat in this folder, again for the one before it |
+| `/compact` | sum up a long chat now, `/compact the API changes` says what to keep |
+| `/new` | start over |
+| `?` | all shortcuts |
+
+The box, the saved chats and the Markdown live in [`pp_ui.py`](pp_ui.py), 132 more lines. Optional! Delete it and `pp` still works!
+The drawing is done by [rich](https://github.com/Textualize/rich).
 
 > [!WARNING]
 > **Bypass permissions is on by default!** `pp` runs every command at once, with all the rights you have, and there is no sandbox.
@@ -61,18 +71,20 @@ Another model? Set `PP_BASE` (such as `http://localhost:4000/v1` for LiteLLM) an
 
 ## The fine print
 
-- A command stops after 5 minutes, and very long output is cut in the middle.
-- Past 200,000 characters of history, the model writes a summary and goes on from there. Your task stays word for word.
+- A command stops after 5 minutes, and very long output is cut in the middle. Servers started with `&` keep running.
+- Near 367,000 tokens, where Claude Code does it on a 1M model, the model writes a summary and goes on from there. Your task and the last step stay word for word. The size is an estimate. For a model with a 200K window set `PP_COMPACT=100000`.
+- When the connection drops or the server is busy, `pp` tries again for about two minutes.
+- Chats are saved as plain text in `~/.pp`, the last 20 per folder. Only your user can open them.
 - There is no SWE-bench score yet.
 
 ## 中文
 
-**整个 code agent，仅仅只有 50 行！** 一个文件！一个工具！一行提示词！零依赖！流式输出和上下文压缩也都在这 50 行里！
+**整个 code agent，仅仅只有 50 行！** 一个文件！一个工具！一行提示词！零依赖！流式输出、照着 Claude Code 做的上下文压缩、断线自动重试，也都在这 50 行里！
 
 **模型能力拉到最满，给模型的限制降到最少！** 没有规划器，没有路由，没有规则手册，没有步数上限，也不弹权限确认。给它一个 shell 和你的任务，剩下的让模型自己决定！
 
 **默认就是 bypass permissions！** 命令直接执行，用的是你自己的全部权限，没有沙箱，请在容器里用。想逐条确认就加 `--ask`。
 
-输入框、`?` 和 `/new` 在 `pp_ui.py` 里，另外 40 行，可有可无，删掉也照样能用。
+输入框、`/resume` 接着上次聊、`/compact` 手动压缩和 Markdown 显示都在 `pp_ui.py` 里，另外 132 行，可有可无，删掉也照样能用。Markdown 要先 `pip install rich`。
 
 MIT licensed.
