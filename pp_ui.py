@@ -112,8 +112,8 @@ def box(messages: list[dict], model: str, compact) -> str:
             print(f"  \033[34m>_\033[0m \033[1mpp\033[0m \033[2m(50 lines)\n     {folder}\033[0m")
         elif text == "/resume":
             resume(messages)
-        elif text and text != "?" and len(messages) > 3:
-            compact(text[8:])
+        elif text and text != "?":
+            compact(text[8:]) if len(messages) > 3 else print("  \033[2mNothing to compact yet.\033[0m")
         foot = HELP if text == "?" else f"? for shortcuts   {MODE}   {model}"
         foot = foot[:os.get_terminal_size().columns - 3]
         print(f"\n{BAND}\033[K\n> \033[2mAsk pp to do anything\033[22m\033[K\n\033[K\033[0m")
