@@ -12,6 +12,7 @@
 ![dependencies](https://img.shields.io/badge/dependencies-zero!-4f6b2a?style=for-the-badge)
 ![tools](https://img.shields.io/badge/tools-only%20bash!-2f5d7c?style=for-the-badge)
 ![python](https://img.shields.io/badge/python-3.9+-6b665c?style=for-the-badge)
+[![pypi](https://img.shields.io/pypi/v/pp50?style=for-the-badge&label=pp50&color=8a3f7a)](https://pypi.org/project/pp50/)
 
 <a href="https://github.com/hllqkb/pp/blob/main/pp.py"><img src="https://raw.githubusercontent.com/hllqkb/pp/main/assets/code.svg" alt="The complete source code of pp, 50 lines" width="860"></a>
 
@@ -48,22 +49,25 @@ uv tool install pp50    # or pipx instead of uv tool
 pp
 ```
 
-**That's it!** The first start says hello, asks for an API and a model, and shows you every setting with a live preview!
+**That's it!** The two p walk in, you choose an API and a model, and set up the rest with a live preview!
+
+![The first start of pp: the two p walk in, then an API, a model and the settings](https://raw.githubusercontent.com/hllqkb/pp/main/assets/start.svg)
 
 ```bash
 pp "fix the tests"    # do one thing, then exit
 pp -c                 # go on with the last chat in this folder
 pp -r                 # choose an older chat
+
+uv tool upgrade pp50  # get the newest one
 ```
 
 Only the 50 lines, with nothing to install? Save [`pp.py`](https://github.com/hllqkb/pp/blob/main/pp.py), and `PP_KEY=sk-... python3 pp.py` is all you need!
+The package brings the same 50 lines, plus the looks and the two libraries that draw them.
 
 ## Any model! You choose!
 
-![The first start of pp: a list of APIs to choose from](https://raw.githubusercontent.com/hllqkb/pp/main/assets/pick.svg)
-
-**Some 300 APIs, thousands of models, one menu!** The first start asks for an API and its key, then for a model. `pp` remembers both!
-Your own LiteLLM, vLLM or Ollama works too. Change your mind in the middle of a chat? `/model`, and the new model reads on where the old one stopped!
+**Some 300 APIs, thousands of models, one menu!** OpenAI, Anthropic, Google, DeepSeek, OpenRouter ... or your own LiteLLM, vLLM or Ollama! `pp` remembers what you chose.
+Change your mind in the middle of a chat? `/model`, and the new model reads on where the old one stopped!
 
 The list comes from [models.dev](https://github.com/anomalyco/models.dev), an open database that [Pi](https://github.com/earendil-works/pi) builds its list from too.
 
@@ -141,7 +145,7 @@ All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.p
 ## The fine print
 
 - `pp` speaks the OpenAI chat format, nothing else, so subscriptions, Bedrock and Vertex do not work. Tried with models of DeepSeek, OpenAI, Anthropic, Google, Moonshot, Zhipu and Alibaba, all through LiteLLM. Something else breaks? Tell us!
-- For macOS and Linux. So far it is tested on macOS only.
+- For macOS and Linux. Each release is installed and started on Linux, but real chats are tested on macOS only. Not for Windows.
 - Your keys, your chats and what you type are plain text in `~/.pp`, for your user only.
 - Your rules go to the model you chose. The start shows which files.
 - There is no benchmark score yet.
@@ -182,7 +186,7 @@ All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.p
 > [!WARNING]
 > **默认就是 bypass permissions！** 命令直接执行，用的是你自己的全部权限，没有沙箱，请在容器里用。想逐条确认就加 `--ask`。
 
-**一行装好！** `uv tool install pp50`，再敲 `pp`！没有 uv 就把 `uv tool` 换成 `pipx`！第一次打开有入场动画，选好 API 和模型，再过一遍设置，边改边看效果！
+**一行装好！** `uv tool install pp50`，再敲 `pp`！没有 uv 就把 `uv tool` 换成 `pipx`！第一次打开有入场动画，选好 API 和模型，再过一遍设置，边改边看效果！以后 `uv tool upgrade pp50` 就能升级！
 
 界面都在 `pp_ui.py` 里，另外 1,853 行，用到 `rich` 和 `prompt_toolkit` 两个包。可有可无，只拿 `pp.py` 一个文件也照样能用！
 
