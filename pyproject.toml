@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pp50"
-version = "0.2.1"
+version = "0.3.0"
 description = "The whole code agent. Just 50 lines! One tool, any OpenAI-compatible API, streaming and context compaction included."
 readme = "README.md"
 license = "MIT"
