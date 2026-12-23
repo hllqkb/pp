@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 512" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Helvetica,Arial,sans-serif" role="img" aria-label="一个 shell：只有一个工具，时限由模型定。它自己的记忆：聊天是个文件，模型自己删改。一块用量表：每条命令后都知道上下文多满。没有规矩：提示词不教它怎么干活">
+<rect x="0.5" y="0.5" width="481" height="243" rx="14" fill="#f6f1e7" stroke="#ddd3c2"/>
+<text x="28" y="46" font-size="25" fill="#b5432f" font-weight="700">一个 shell！</text>
+<text x="28" y="74" font-size="15.5" fill="#6b665c">只有一个工具，跑多久模型自己定。</text>
+<rect x="28" y="96" width="426" height="122" rx="9" fill="#1b1a17"/>
+<text x="48" y="132" font-size="16" fill="#ece5d6" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'PingFang SC',monospace">$ make train</text>
+<text x="48" y="162" font-size="16" fill="#d4a94a" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'PingFang SC',monospace">timeout_s: 7200</text>
+<text x="48" y="192" font-size="16" fill="#a39d90" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'PingFang SC',monospace">一次等到底，不用反复问</text>
+<rect x="518.5" y="0.5" width="481" height="243" rx="14" fill="#f6f1e7" stroke="#ddd3c2"/>
+<text x="546" y="46" font-size="25" fill="#b5432f" font-weight="700">它自己的记忆！</text>
+<text x="546" y="74" font-size="15.5" fill="#6b665c">聊天就是个文件，用不着的它自己删。</text>
+<rect x="546" y="96" width="426" height="122" rx="9" fill="#1b1a17"/>
+<text x="566" y="132" font-size="16" fill="#ece5d6" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'PingFang SC',monospace" xml:space="preserve">你的任务</text>
+<text x="566" y="162" font-size="16" fill="#d9654e" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'PingFang SC',monospace" text-decoration="line-through" xml:space="preserve">15,000 个字符的旧日志</text>
+<text x="566" y="192" font-size="16" fill="#ece5d6" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'PingFang SC',monospace" xml:space="preserve">真正有用的那条报错</text>
+<rect x="0.5" y="268.5" width="481" height="243" rx="14" fill="#f6f1e7" stroke="#ddd3c2"/>
+<text x="28" y="314" font-size="25" fill="#b5432f" font-weight="700">一块用量表！</text>
+<text x="28" y="342" font-size="15.5" fill="#6b665c">每条命令后，都知道自己用了多少。</text>
+<rect x="28" y="364" width="426" height="122" rx="9" fill="#1b1a17"/>
+<text x="48" y="400" font-size="16" fill="#ece5d6" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'PingFang SC',monospace">上下文 107,000 / 367,000</text>
+<rect x="48" y="416" width="386" height="14" rx="4" fill="#3a3730"/>
+<rect x="48" y="416" width="112" height="14" rx="4" fill="#93b267"/>
+<text x="48" y="462" font-size="16" fill="#a39d90" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'PingFang SC',monospace">第 24 轮，$0.31，6.2 分钟</text>
+<rect x="518.5" y="268.5" width="481" height="243" rx="14" fill="#f6f1e7" stroke="#ddd3c2"/>
+<text x="546" y="314" font-size="25" fill="#b5432f" font-weight="700">没有规矩！</text>
+<text x="546" y="342" font-size="15.5" fill="#6b665c">只告诉它环境怎么运转，不教它怎么干活。</text>
+<rect x="546" y="364" width="426" height="122" rx="9" fill="none" stroke="#b9ad97" stroke-width="2" stroke-dasharray="7 7"/>
+<text x="759.0" y="420" font-size="19" fill="#22201c" font-weight="700" text-anchor="middle">这里本来该有一本规则手册。</text>
+<text x="759.0" y="448" font-size="15" fill="#6b665c" text-anchor="middle">你自己的 AGENTS.md 照样算数！</text>
+</svg>

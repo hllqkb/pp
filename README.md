@@ -1,66 +1,56 @@
 <div align="center">
 
-# pp
+<a href="https://github.com/hllqkb/pp/blob/main/pp.py"><img src="https://raw.githubusercontent.com/hllqkb/pp/main/assets/hero.svg" alt="pp: the whole code agent, just 50 lines! 1 tool, 0 dependencies, 0 rules for the model" width="100%"></a>
 
-### The whole code agent. Just 50 lines!
+### Maximum model! Minimum harness!
 
-**Maximum model! Minimum harness!**
+[![PyPI](https://img.shields.io/pypi/v/pp50?style=flat-square&label=pypi&color=b5432f)](https://pypi.org/project/pp50/)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9+-22201c?style=flat-square)](https://pypi.org/project/pp50/)
+[![MIT](https://img.shields.io/badge/license-MIT-6b665c?style=flat-square)](https://github.com/hllqkb/pp/blob/main/LICENSE)
 
-[Install](#lets-get-started) · [Any model](#any-model-you-choose) · [In the box](#in-the-box) · [The fine print](#the-fine-print) · [中文](#中文)
-
-![lines](https://img.shields.io/badge/lines-just%2050!-b5432f?style=for-the-badge)
-![dependencies](https://img.shields.io/badge/dependencies-zero!-4f6b2a?style=for-the-badge)
-![tools](https://img.shields.io/badge/tools-only%20bash!-2f5d7c?style=for-the-badge)
-![python](https://img.shields.io/badge/python-3.9+-6b665c?style=for-the-badge)
-[![pypi](https://img.shields.io/pypi/v/pp50?style=for-the-badge&label=pp50&color=8a3f7a)](https://pypi.org/project/pp50/)
-
-<a href="https://github.com/hllqkb/pp/blob/main/pp.py"><img src="https://raw.githubusercontent.com/hllqkb/pp/main/assets/code.svg" alt="The complete source code of pp, 50 lines" width="860"></a>
-
-**That picture is not an excerpt. That is all of it!**
+**English** · [中文](https://github.com/hllqkb/pp/blob/main/README.zh-CN.md)
 
 </div>
 
-## Just 50 lines!
+```bash
+uv tool install pp50    # or: pipx install pp50
+pp
+```
 
-[mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent) is proud of an agent class of some 100 lines. We love it!
-**We fit the whole agent in 50!** Blank lines included!
+<div align="center">
 
-- **Only one file!** Read it in two minutes, then change anything you like.
-- **Only one tool!** Bash already reads, searches, edits, tests and commits.
-- **Only two sentences of prompt!** Where it is, and where its own memory is. Not one word on how to work! Your own `AGENTS.md` or `CLAUDE.md` is added, if you have one.
-- **Zero dependencies!** Nothing but the Python standard library.
-- **Streaming? Context compaction like Claude Code? Retries when the network drops? Included!** Yes, in the same 50 lines!
+<img src="https://raw.githubusercontent.com/hllqkb/pp/main/assets/demo.svg" alt="pp fixes a bug and runs the tests, while you already type what comes next" width="820">
 
-## Maximum model! Minimum harness!
+<sub>A real run with deepseek-flash, played at 1.5x speed. It works, you type!</sub>
 
-Models got smart. So stop telling them how to work!
+</div>
 
-`pp` has no planner, no router, no rulebook, no step limit and no permission prompts. The model gets a shell, its own memory, a meter and your task, and decides the rest!
+## Here it is. All of it!
 
-![Lines of code and packages installed, pp against eight other agent projects](https://raw.githubusercontent.com/hllqkb/pp/main/assets/compare.svg)
+<a href="https://github.com/hllqkb/pp/blob/main/pp.py"><img src="https://raw.githubusercontent.com/hllqkb/pp/main/assets/code.svg" alt="The complete source code of pp, 50 lines" width="100%"></a>
 
-<sub>Counted on 2026-12-22 from PyPI: mini-swe-agent 3.1.0, smolagents 1.26.1, AutoGen 0.7.5 (agentchat + core), Aider 0.86.2,
-LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py` on its own. Installed as `pp50`, it comes with the optional `pp_ui.py` (2,016 lines) and 6 packages. The others also do far more than `pp`.</sub>
+**That is not an excerpt. That is the whole agent!** Read it in two minutes, then change anything you like!
 
-### pp is Freehand, in 50 lines!
+One file! One tool! Zero dependencies! Streaming, context compaction like Claude Code and retries when the network drops? **All in the same 50 lines!**
+
+## Models got smart. Stop telling them how to work!
+
+No planner! No router! No step limit! No permission prompts! The model gets four things, and decides the rest:
+
+<img src="https://raw.githubusercontent.com/hllqkb/pp/main/assets/how.svg" alt="A shell: one tool, the model sets the time limit. Its own memory: the chat is a file that the model edits. A meter: after every command it knows how full the context is. No rules: the prompt never says how to work" width="100%">
+
+## Less harness wins!
 
 > Give the model a shell, its own memory, and a meter, and let it decide everything else.
 
-That is the one rule of [Freehand](https://arxiv.org/abs/2612.02442), a paper by Microsoft and three universities, and it is how `pp` works!
-**With the strongest models it beat Codex, Claude Code and Gemini CLI in all 11 settings! 5.1 points higher on average, at 45% lower cost!**
+That is [Freehand](https://arxiv.org/abs/2612.02442), a paper by Microsoft and three universities. **And that is how `pp` works, in 50 lines!**
+With the strongest models it beat Codex, Claude Code and Gemini CLI **in all 11 settings! 5.1 points higher on average, at 45% lower cost!**
 
-![Freehand, the design of pp, against Pi, Codex, Claude Code, DeepSeek Harness and OpenCode: the highest score at the lowest cost](https://raw.githubusercontent.com/hllqkb/pp/main/assets/scores.svg)
+<img src="https://raw.githubusercontent.com/hllqkb/pp/main/assets/scores.svg" alt="Freehand, the design of pp, against Pi, Codex, Claude Code, DeepSeek Harness and OpenCode: the highest score at the lowest cost" width="100%">
 
-- **A shell!** One tool, bash, and the model sets the time limit of each command.
-- **Its own memory!** The chat is a file, and the model edits it like any other: drop an old log, look at a picture. One cleanup took a chat from 19,511 tokens to 6,866!
-- **A meter!** After every command the model hears how full its context is.
-- **No rules!** The prompt says how things work, never how to work.
-
-### Why less is more!
-
-- **Rules and special tools make it worse!** Put Codex's prompt and tools back into Freehand, and on Terminal-Bench 4 it falls from 57.1% to 54.6%, for 52% more money.
-- **A fixed time limit burns money!** One task needs a long wait. A harness that cuts every command off after 30 seconds had to look again and again, 334 times in one run, and paid $42.60 on average. Freehand set its own time and waited: $4.27!
-- **Its own memory saves money!** With automatic summaries instead, the score stays about the same, but a task costs 5% to 18% more. In `pp`, the summary is only the safety net.
+- **Rules make it worse!** Put Codex's prompt and tools back in: 2.5 points lower on Terminal-Bench 4, for 52% more money!
+- **Fixed time limits burn money!** Cut off every 30 seconds, an agent checked on its job 334 times in one run, and paid $42.60 on average. Set your own time and wait: $4.27!
+- **Its own memory saves money!** Automatic summaries instead cost 5% to 18% more per task, for about the same score!
 
 <details>
 <summary><b>All the scores: each model, all 11 settings</b></summary>
@@ -109,52 +99,37 @@ With weaker models it is the other way round. There the rules are a crutch, and 
 
 <sub>Scores and costs were measured by the paper with Freehand itself, not with `pp`: [arXiv 2612.02442](https://arxiv.org/abs/2612.02442), version 2, a preprint. `pp` is its own code, not a project of the authors.</sub>
 
-## Let's get started!
+## 50 lines! The others?
 
-```bash
-uv tool install pp50    # or pipx instead of uv tool
-pp
-```
+<img src="https://raw.githubusercontent.com/hllqkb/pp/main/assets/compare.svg" alt="Lines of code and packages installed, pp against eight other agent projects" width="100%">
 
-**That's it!** The two p walk in, you choose an API and a model, and set up the rest with a live preview!
+<details>
+<summary>How we counted</summary>
 
-![The first start of pp: the two p walk in, then an API, a model and the settings](https://raw.githubusercontent.com/hllqkb/pp/main/assets/start.svg)
+Counted on 2026-12-22 from PyPI: mini-swe-agent 3.1.0, smolagents 1.26.1, AutoGen 0.7.5 (agentchat + core), Aider 0.86.2, LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py` on its own. Installed as `pp50`, it comes with the optional `pp_ui.py` (2,016 lines) and 6 packages. The others also do far more than `pp`.
 
-```bash
-pp "fix the tests"    # do one thing, then exit
-pp -c                 # go on with the last chat in this folder
-pp -r                 # choose an older chat
-pp --json "TASK"      # for scripts: the answer, tokens and cost as JSON
+</details>
 
-uv tool upgrade pp50  # get the newest one
-```
+## Small agent, big box!
 
-Only the 50 lines, with nothing to install? Save [`pp.py`](https://github.com/hllqkb/pp/blob/main/pp.py), and `PP_KEY=sk-... python3 pp.py` is all you need!
-The package brings the same 50 lines, plus the looks and the libraries that draw them.
-
-## Any model! You choose!
-
-**Some 300 APIs, thousands of models, one menu!** OpenAI, Anthropic, Google, DeepSeek, OpenRouter ... or your own LiteLLM, vLLM or Ollama! `pp` remembers what you chose.
-Change your mind in the middle of a chat? `/model`, and the new model reads on where the old one stopped!
-
-The list comes from [models.dev](https://github.com/anomalyco/models.dev), an open database that [Pi](https://github.com/earendil-works/pi) builds its list from too.
-
-## In the box!
-
-![pp fixes a bug and runs the tests, while you already type what comes next](https://raw.githubusercontent.com/hllqkb/pp/main/assets/demo.svg)
-
-<sub>A real run with deepseek-flash, played at 1.5x speed.</sub>
-
-**It works, you type!** The box never goes away. `pp` hears you at its next step, `esc` sends it right now, `up` takes it back!
-
-- **Type `/`, see every command!** Type `@`, find any file!
-- **Every edit is a diff!** With `sed`, Python or `cat`, however the model does it: you see the lines, red and green.
-- **Changed your mind? `/undo`!** Your message and its edits are taken back, both or just one!
-- **Just tell it!** "Hide your commands", "think harder", "one status line, please": `pp` changes its own settings!
-- **Your own commands!** "Keep this as /review", and `/review src` is there from now on!
-- **Paste anything!** A picture with `ctrl-v`. Or a long text, one short mark in the box: `[Pasted text #1 +120 lines]`.
-- **Nothing gets lost!** Every step is saved. `pp -c` goes on after a closed window, and `esc` halfway leaves it knowing how far it got.
-- **Always in sight!** The model, how hard it thinks, your git branch, how full the context is, tokens, and the cost if your server reports it.
+<table>
+<tr>
+<td width="50%" valign="top"><b>It works, you type!</b><br>The box never goes away. <code>pp</code> hears you at its next step, <code>esc</code> sends it right now, <code>up</code> takes it back!</td>
+<td width="50%" valign="top"><b>Every edit is a diff!</b><br>With <code>sed</code>, Python or <code>cat</code>, however the model does it: you see the lines, red and green!</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><b>Changed your mind? /undo!</b><br>Your message and its edits are taken back, both or just one!</td>
+<td width="50%" valign="top"><b>Just tell it!</b><br>“Hide your commands”, “think harder”, “one status line, please”: <code>pp</code> changes its own settings!</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><b>Your own commands!</b><br>“Keep this as /review”, and <code>/review src</code> is there from now on!</td>
+<td width="50%" valign="top"><b>Paste anything!</b><br>A picture with <code>ctrl-v</code>. Or a long text, folded into one short mark!</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><b>Nothing gets lost!</b><br>Every step is saved. Window closed? <code>pp -c</code> goes on right there!</td>
+<td width="50%" valign="top"><b>Always in sight!</b><br>Model, thinking, git branch, context, tokens and cost, right below the box! Type <code>/</code> for every command, <code>@</code> for any file!</td>
+</tr>
+</table>
 
 <details>
 <summary><b>Every command and key</b></summary>
@@ -205,8 +180,34 @@ The list comes from [models.dev](https://github.com/anomalyco/models.dev), an op
 
 </details>
 
-All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.py), 2,016 more lines. Optional! `pp.py` works without it!
-[rich](https://github.com/Textualize/rich) draws the answers, [prompt_toolkit](https://github.com/prompt-toolkit/python-prompt-toolkit) the box.
+All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.py), 2,016 more lines. Optional! `pp.py` works without it! [rich](https://github.com/Textualize/rich) draws the answers, [prompt_toolkit](https://github.com/prompt-toolkit/python-prompt-toolkit) the box.
+
+## Any model! You choose!
+
+**Some 300 APIs, thousands of models, one menu!** OpenAI, Anthropic, Google, DeepSeek, OpenRouter ... or your own LiteLLM, vLLM or Ollama!
+Change your mind in the middle of a chat? `/model`, and the new one reads on where the old one stopped!
+
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/hllqkb/pp/main/assets/start.svg" alt="The first start of pp: the two p walk in, then an API, a model and the settings" width="820">
+
+<sub>The first start: the two p walk in, you choose an API and a model, done! The list comes from <a href="https://github.com/anomalyco/models.dev">models.dev</a>, like that of <a href="https://github.com/earendil-works/pi">Pi</a>.</sub>
+
+</div>
+
+## Let's go!
+
+```bash
+pp                    # start talking
+pp "fix the tests"    # do one thing, then exit
+pp -c                 # go on with the last chat in this folder
+pp -r                 # choose an older chat
+pp --json "TASK"      # for scripts: the answer, tokens and cost as JSON
+
+uv tool upgrade pp50  # get the newest one
+```
+
+Only the 50 lines, with nothing to install? Save [`pp.py`](https://github.com/hllqkb/pp/blob/main/pp.py), and `PP_KEY=sk-... python3 pp.py` is all you need!
 
 > [!WARNING]
 > **Bypass permissions is on by default!** `pp` runs every command at once, with all the rights you have, and there is no sandbox.
@@ -241,50 +242,10 @@ All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.p
 
 </details>
 
-## 中文
+<div align="center">
 
-**整个 code agent，仅仅只有 50 行！** 一个文件！一个工具！两句提示词！零依赖！流式输出、照着 Claude Code 做的上下文压缩、断线自动重试，也都在这 50 行里！
+**50 lines! Read them, fork them, make them yours!**
 
-**模型能力拉到最满，给模型的限制降到最少！** 没有规划器，没有路由，没有规则手册，没有步数上限，也不弹权限确认。给它一个 shell、它自己的记忆、一块用量表和你的任务，剩下的让模型自己决定！
+[MIT license](https://github.com/hllqkb/pp/blob/main/LICENSE)
 
-### pp 就是 50 行的 Freehand！
-
-> 给模型一个 shell、它自己的记忆、一块用量表，其余全让它自己决定。
-
-这是 [Freehand](https://arxiv.org/abs/2612.02442) 论文唯一的一条规则，作者来自微软和三所高校，`pp` 就是这么做的！
-**用最强的几个模型，11 组对比全部赢过 Codex、Claude Code、Gemini CLI，平均高 5.1 分，还便宜 45%！**
-
-![Freehand，也就是 pp 的同款做法，对比 Pi、Codex、Claude Code、DeepSeek Harness、OpenCode：得分最高，花费最低](https://raw.githubusercontent.com/hllqkb/pp/main/assets/scores.zh.svg)
-
-- **一个 shell！** 只有 bash 一个工具，每条命令跑多久由模型定！
-- **它自己的记忆！** 聊天就是一个文件，模型想改就改：删掉旧日志，放张图进去看！清理一次，从 19,511 token 降到 6,866！
-- **一块用量表！** 每条命令后，模型都知道上下文有多满！
-- **没有规矩！** 提示词只讲环境怎么运转，不教它怎么干活！
-
-### 为什么越少越好！
-
-- **规矩和专用工具只会拖后腿！** 把 Codex 的提示词和工具装回 Freehand，Terminal-Bench 4 的得分从 57.1% 掉到 54.6%，还多花 52%！
-- **写死时限就是烧钱！** 有道题要等很久。每条命令 30 秒就掐断的框架只能反复去看好了没有，一轮里看了 334 次，平均花 $42.60；Freehand 自己定好时间等着，只花 $4.27！
-- **自己管记忆更省钱！** 换成自动总结，得分基本不变，每题多花 5% 到 18%。在 `pp` 里，自动总结只是兜底。
-
-**弱一些的模型正好反过来：** Terminal-Bench 4 上，DeepSeek V4.1 Flash 配自家框架 28.9%，配 Freehand 只有 23.8%；GPT-6 Sol 是 34.9% 比 29.2%，Claude Sonnet 5.5 是 41.6% 比 34.9%。**所以请给 `pp` 配你手上最强的模型！**
-
-<sub>得分和花费是论文拿 Freehand 实测的，不是拿 `pp` 跑的：[arXiv 2612.02442](https://arxiv.org/abs/2612.02442) 第 2 版，预印本，每个模型和 11 组的明细在上面英文部分。`pp` 的代码是自己写的，不是论文作者的项目。</sub>
-
-- **模型随便挑！** 三百来家 API，自己的 LiteLLM、Ollama 也行！第一次打开选好就记住，聊到一半也能 `/model` 换！
-- **它干活，你打字！** 输入框一直在，随时插话，下一步就听到！等不及按 `esc` 马上送出，说错了按上键收回！
-- **敲 `/` 列出所有命令**，`@` 找文件！
-- **改了什么一眼看清！** 每次改文件都有红绿 diff，改坏了就 `/undo`，对话和文件一起退回去！
-- **想改设置直接说！** 「把命令藏起来」「想得深一点」，它自己改！
-- **自己的命令！** 说一句「把这个存成 /review」，以后敲 `/review src` 就行！
-- **随便贴！** `ctrl-v` 贴截图，长文本贴进来只占一行！
-- **丢不了！** 每一步都存盘，关了窗口用 `pp -c` 接着来！
-
-> [!WARNING]
-> **默认就是 bypass permissions！** 命令直接执行，用的是你自己的全部权限，没有沙箱，请在容器里用。想逐条确认就加 `--ask`。
-
-**一行装好！** `uv tool install pp50`，再敲 `pp`！没有 uv 就把 `uv tool` 换成 `pipx`！第一次打开有入场动画，选好 API 和模型，再过一遍设置，边改边看效果！以后 `uv tool upgrade pp50` 就能升级！写脚本用 `pp --json "任务"`，回答、用量、花费一行 JSON 全给你！
-
-界面都在 `pp_ui.py` 里，另外 2,016 行，用到 `rich` 和 `prompt_toolkit` 两个包。可有可无，只拿 `pp.py` 一个文件也照样能用！
-
-MIT licensed.
+</div>
