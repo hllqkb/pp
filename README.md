@@ -27,7 +27,7 @@
 
 - **Only one file!** Read it in two minutes, then change anything you like.
 - **Only one tool!** Bash already reads, searches, edits, tests and commits.
-- **Only one line of prompt!** `You are pp, coding in <folder> on <system>. Verify your work.` Your own `AGENTS.md` or `CLAUDE.md` is added, if you have one.
+- **Only two sentences of prompt!** Where it is, and where its own memory is. Not one word on how to work! Your own `AGENTS.md` or `CLAUDE.md` is added, if you have one.
 - **Zero dependencies!** Nothing but the Python standard library.
 - **Streaming? Context compaction like Claude Code? Retries when the network drops? Included!** Yes, in the same 50 lines!
 
@@ -35,46 +35,46 @@
 
 Models got smart. So stop telling them how to work!
 
-`pp` has no planner, no router, no rulebook, no step limit and no permission prompts. The model gets a shell, a meter and your task, and decides the rest!
+`pp` has no planner, no router, no rulebook, no step limit and no permission prompts. The model gets a shell, its own memory, a meter and your task, and decides the rest!
 
 ![Lines of code and packages installed, pp against eight other agent projects](https://raw.githubusercontent.com/hllqkb/pp/main/assets/compare.svg)
 
 <sub>Counted on 2026-12-22 from PyPI: mini-swe-agent 3.1.0, smolagents 1.26.1, AutoGen 0.7.5 (agentchat + core), Aider 0.86.2,
-LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py` on its own. Installed as `pp50`, it comes with the optional `pp_ui.py` (1,944 lines) and 6 packages. The others also do far more than `pp`.</sub>
+LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py` on its own. Installed as `pp50`, it comes with the optional `pp_ui.py` (2,016 lines) and 6 packages. The others also do far more than `pp`.</sub>
 
 ### pp is Freehand, in 50 lines!
 
-A shell, a meter, and the model decides everything else. Microsoft and three universities call that [Freehand](https://arxiv.org/abs/2612.02442), and put it to the test.
-**With the strongest models, it beat Codex, Claude Code and Gemini CLI in all 11 settings! 5.1 points higher on average, at 45% lower cost!**
+> Give the model a shell, its own memory, and a meter, and let it decide everything else.
 
-`pp` is built the same way:
+That is the one rule of [Freehand](https://arxiv.org/abs/2612.02442), a paper by Microsoft and three universities. **With the strongest models it beat Codex, Claude Code and Gemini CLI in all 11 settings! 5.1 points higher on average, at 45% lower cost!** `pp` has all three:
 
-| | Claude Code | Freehand | **pp** |
-|---|---|---|---|
-| Tools | 22 | 1, bash | **1, bash!** |
-| Tokens before your task | about 8,500 | about 350 | **about 100!** |
-| Rules on how to work | many | none | **three words: `Verify your work.`** |
-| Asks before a command | yes, by default | no | **no, or `--ask`** |
-| Time limit of a command | the model picks, up to a maximum | the model picks | **the model picks!** |
-| The model sees its own token use | not in the paper's list | after every turn | **after every command!** |
-| When the chat gets long | sums it up by itself | the model edits its own history | sums it up by itself |
-| Code | closed | 23,168 lines | **50! Or 2,085 with the looks** |
-
-<sub>Tools and tokens of Claude Code and Freehand are from the paper, those of `pp` are for `pp.py` on its own. Freehand is version 0.1.6 from PyPI, all `.py` lines, its interfaces included.</sub>
-
-### What this design scores!
-
-The paper's own scores, averaged over five benchmarks with GPT-6-astra and Claude Opus 5.5:
-
-| | Score | Cost per task |
+| | What the paper asks for | **In `pp`** |
 |---|---|---|
-| **Freehand, built like `pp`** | **63.2%** | **$3.41** |
-| Pi | 59.3% | $4.59 |
-| Codex and Claude Code, each with its own model | 58.4% | $6.48 |
-| DeepSeek Harness | 57.4% | $13.31 |
-| OpenCode | 56.8% | $5.06 |
+| **A shell** | one tool, bash, and the model sets the time limit of each command | **the same!** |
+| **Its own memory** | the chat is a file, and the model edits it like any other: drop an old log, look at a picture | **the same!** One cleanup in our test: 19,511 tokens before, 6,866 after |
+| **A meter** | after every turn: how full the context is, tokens, cost, time | **the same, after every command!** |
+| **No rules** | the prompt says how things work, never how to work | **the same!** |
+| Size | 23,168 lines | **50! Or 2,157 with the looks** |
 
-**The main difference in `pp`, summing up a long chat by itself, was tested too:** Freehand with automatic summaries scored about the same, for 5% to 18% more money!
+### Why less is more!
+
+Every other harness decides a lot before the model has even seen your task. The paper counted it, and then measured it on five benchmarks:
+
+| | Tools | Tokens before your task | With GPT-6-astra | With Claude Opus 5.5 |
+|---|---|---|---|---|
+| Codex | 23 | 15,100 | 57.9%, $8.00 | |
+| Claude Code | 22 | 8,500 | | 58.8%, $4.96 |
+| DeepSeek Harness | 34 | 6,500 | 55.0%, $21.36 | 59.9%, $5.25 |
+| OpenCode | 10 | 5,200 | 58.9%, $6.45 | 54.8%, $3.68 |
+| Pi | 4 | 1,200 | 60.1%, $5.05 | 58.5%, $4.14 |
+| **Freehand** | **1** | **350** | **62.8%, $3.81** | **63.6%, $3.00** |
+| **`pp`, built the same way** | **1** | **150** | not measured yet | not measured yet |
+
+<sub>Average score, and cost per task. **All measured by the paper. `pp` has not run these benchmarks!**</sub>
+
+- **Rules and special tools make it worse!** Put Codex's prompt and tools back into Freehand, and on Terminal-Bench 4 it falls from 57.1% to 54.6%, for 52% more money.
+- **A fixed time limit burns money!** One task needs a long wait. A harness that cuts every command off after 30 seconds had to look again and again, 334 times in one run, and paid $42.60 on average. Freehand set its own time and waited: $4.27!
+- **Its own memory saves money!** With automatic summaries instead, the score stays about the same, but a task costs 5% to 18% more. In `pp`, the summary is only the safety net.
 
 <details>
 <summary><b>All 11 settings, against the harness of the model's own maker</b></summary>
@@ -95,8 +95,23 @@ The paper's own scores, averaged over five benchmarks with GPT-6-astra and Claud
 
 </details>
 
-<sub>**These scores are Freehand's, not `pp`'s:** `pp` has not run these benchmarks, and is a project of its own, not connected to the authors. Source: [arXiv 2612.02442](https://arxiv.org/abs/2612.02442), tables 2 and 7, figure 3. The summaries were tested on two of the benchmarks, with GPT-6-astra.
-With weaker models the paper found the opposite: there, the harness of the model's own maker won. **So give `pp` the strongest model you have!**</sub>
+<details>
+<summary><b>And when it does not work: weaker models</b></summary>
+
+With weaker models it is the other way round. There the rules are a crutch, and the harness of the model's own maker wins. Terminal-Bench 4:
+
+| Model | Its maker's harness | Freehand |
+|---|---|---|
+| GPT-6 Sol | **34.9%** (Codex) | 29.2% |
+| Claude Sonnet 5.5 | **41.6%** (Claude Code) | 34.9% |
+| DeepSeek V4.1 Flash | **28.9%** (DeepSeek Harness) | 23.8% |
+
+**So give `pp` the strongest model you have!**
+
+</details>
+
+<sub>All numbers are from [arXiv 2612.02442](https://arxiv.org/abs/2612.02442), version 2: tables 1, 2, 7 and 8, figures 1 and 7. It is a preprint, and its authors tested their own harness. `pp` is a project of its own, shares no code with Freehand and is not connected to its authors. Tokens of `pp` are for `pp.py` on its own. Lines of Freehand: version 0.1.6 from PyPI, all `.py` files, its interfaces included.
+What still differs: `pp` sums up a long chat earlier than Freehand, which does it only when the window is full. A command without a time limit gets 5 minutes, not 2. Very long output is cut to 16,000 characters, not 40,000. And `pp.py` on its own shows the turn and the tokens of the last request, the totals and the time come with `pp_ui.py`.</sub>
 
 ## Let's get started!
 
@@ -194,7 +209,7 @@ The list comes from [models.dev](https://github.com/anomalyco/models.dev), an op
 
 </details>
 
-All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.py), 1,944 more lines. Optional! `pp.py` works without it!
+All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.py), 2,016 more lines. Optional! `pp.py` works without it!
 [rich](https://github.com/Textualize/rich) draws the answers, [prompt_toolkit](https://github.com/prompt-toolkit/python-prompt-toolkit) the box.
 
 > [!WARNING]
@@ -212,8 +227,9 @@ All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.p
 <details>
 <summary><b>All the details</b></summary>
 
-- A command stops after 5 minutes, unless the model gives it more or less time. Very long output is cut in the middle. After each command the model hears how many tokens the last request took; with `pp_ui.py` also the total, the cost if your server reports it, and the time. Servers started with `&` keep running.
-- Near 367,000 tokens, where Claude Code does it on a 1M model, the model writes a summary in the nine parts Claude Code asks for, your messages and limits word for word, and goes on from there. Your last task and the last step stay as they are. With `pp_ui.py`, the size is what the server counted, and the model also hears which files it changed last and where the whole chat is saved. `pp.py` alone guesses the size. For smaller models it is 33,000 before the end of their window, or half of a tiny one. `PP_COMPACT` sets your own size.
+- A command stops after 5 minutes, unless the model gives it more or less time. Very long output is cut in the middle. After each command the model hears which turn it is and how many tokens the last request took; with `pp_ui.py` also the total, the cost if your server reports it, and the time. Servers started with `&` keep running.
+- The chat is a JSON file in a temporary folder that only your user can open, and the model hears where. What it changes there is what goes to the API next. If the API refuses the change, `pp` takes it back and tells the model; with `pp_ui.py` a broken file is found before that, and you see when the model cleaned up. What it dropped is gone from the saved chat too. The folder is deleted when `pp` ends.
+- If the chat still gets long, `pp` sums it up: near 367,000 tokens, where Claude Code does it on a 1M model. The summary covers the nine parts Claude Code asks for, your messages and limits word for word. Your last task and the last step stay as they are. With `pp_ui.py`, the size is what the server counted, and the model also hears which files it changed last and where the whole chat is saved. `pp.py` alone guesses the size. For smaller models it is 33,000 before the end of their window, or half of a tiny one. `PP_COMPACT` sets your own size.
 - When the connection drops or the server is busy, `pp` tries again for about two minutes.
 - `/effort` offers the levels that models.dev lists for your model. The server has the last word: some ignore a level, some refuse it, and `/effort auto` takes it back.
 - Diffs and `/undo` cover the files a command names and the first 3,000 below your folder, up to 100 KB each. In your home folder it is only the files right there. `/undo` leaves a file alone if somebody else changed it since, and it can not take back a commit, a push or an installed package.
@@ -231,36 +247,47 @@ All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.p
 
 ## 中文
 
-**整个 code agent，仅仅只有 50 行！** 一个文件！一个工具！一行提示词！零依赖！流式输出、照着 Claude Code 做的上下文压缩、断线自动重试，也都在这 50 行里！
+**整个 code agent，仅仅只有 50 行！** 一个文件！一个工具！两句提示词！零依赖！流式输出、照着 Claude Code 做的上下文压缩、断线自动重试，也都在这 50 行里！
 
-**模型能力拉到最满，给模型的限制降到最少！** 没有规划器，没有路由，没有规则手册，没有步数上限，也不弹权限确认。给它一个 shell 和你的任务，剩下的让模型自己决定！
+**模型能力拉到最满，给模型的限制降到最少！** 没有规划器，没有路由，没有规则手册，没有步数上限，也不弹权限确认。给它一个 shell、它自己的记忆、一块用量表和你的任务，剩下的让模型自己决定！
 
-**`pp` 就是 50 行的 Freehand！** 给模型一个 shell、一块用量表，其余全让它自己定：微软和三所高校把这套做法叫 [Freehand](https://arxiv.org/abs/2612.02442)，还认真测了一遍。用最强的几个模型，11 组对比全部赢过 Codex、Claude Code、Gemini CLI，平均高 5.1 分，还便宜 45%！`pp` 也是这么做的：
+### pp 就是 50 行的 Freehand！
 
-| | Claude Code | Freehand | **pp** |
-|---|---|---|---|
-| 工具 | 22 个 | 1 个，bash | **1 个，bash！** |
-| 你开口之前先占掉 | 约 8,500 token | 约 350 token | **约 100 token！** |
-| 教模型怎么干活的规矩 | 很多 | 没有 | **就一句：`Verify your work.`** |
-| 执行命令前要你确认 | 默认要 | 不要 | **不要，想要就加 `--ask`** |
-| 单条命令的时限 | 模型定，有上限 | 模型定 | **模型定！** |
-| 模型看得到自己用了多少 | 论文没列 | 每轮都看得到 | **每条命令后都看得到！** |
-| 聊长了 | 自动总结 | 模型自己删改历史 | 自动总结 |
-| 代码 | 不开源 | 23,168 行 | **50 行！带界面 2,085 行** |
+> 给模型一个 shell、它自己的记忆、一块用量表，其余全让它自己决定。
 
-**这套做法能跑多少分？** 论文里的成绩，GPT-6-astra 和 Claude Opus 5.5 跑五个测评的平均：
+这是 [Freehand](https://arxiv.org/abs/2612.02442) 论文唯一的一条规则，作者来自微软和三所高校。**用最强的几个模型，11 组对比全部赢过 Codex、Claude Code、Gemini CLI，平均高 5.1 分，还便宜 45%！** 这几样 `pp` 全都有：
 
-| | 得分 | 每题花费 |
+| | 论文要什么 | **`pp`** |
 |---|---|---|
-| **Freehand，和 `pp` 同一套做法** | **63.2%** | **$3.41** |
-| Pi | 59.3% | $4.59 |
-| Codex 和 Claude Code，各配自家模型 | 58.4% | $6.48 |
-| DeepSeek Harness | 57.4% | $13.31 |
-| OpenCode | 56.8% | $5.06 |
+| **一个 shell** | 只有 bash 一个工具，每条命令跑多久由模型定 | **一样！** |
+| **它自己的记忆** | 聊天就是一个文件，模型想改就改：删掉旧日志，放张图进去看 | **一样！** 实测清理一次，从 19,511 token 降到 6,866 |
+| **一块用量表** | 每轮都告诉它上下文多满、用了多少 token、花了多少钱和时间 | **一样，每条命令后都有！** |
+| **没有规矩** | 提示词只讲环境怎么运转，不教它怎么干活 | **一样！** |
+| 代码 | 23,168 行 | **50 行！带界面 2,157 行** |
 
-**`pp` 主要的不同是聊长了自动总结，这个论文也测了：** Freehand 换成自动总结，得分基本不变，只多花 5% 到 18%！
+### 为什么越少越好！
 
-<sub>**这些成绩是 Freehand 的，不是 `pp` 跑出来的：** `pp` 还没跑过这几个测评，和论文作者也没有关系。数字来自 [arXiv 2612.02442](https://arxiv.org/abs/2612.02442) 的表 2、表 7 和图 3，11 组明细在上面英文部分；自动总结只在其中两个测评上用 GPT-6-astra 测过。论文里换成弱一些的模型，结果正好反过来，是模型自家的框架赢，所以**请给 `pp` 配你手上最强的模型！**
+别的框架，在模型看到你的任务之前就替它定了一大堆。论文先数了一遍，再拿五个测评跑了一遍：
+
+| | 工具 | 你开口之前先占掉 | 配 GPT-6-astra | 配 Claude Opus 5.5 |
+|---|---|---|---|---|
+| Codex | 23 个 | 15,100 token | 57.9%，$8.00 | |
+| Claude Code | 22 个 | 8,500 token | | 58.8%，$4.96 |
+| DeepSeek Harness | 34 个 | 6,500 token | 55.0%，$21.36 | 59.9%，$5.25 |
+| OpenCode | 10 个 | 5,200 token | 58.9%，$6.45 | 54.8%，$3.68 |
+| Pi | 4 个 | 1,200 token | 60.1%，$5.05 | 58.5%，$4.14 |
+| **Freehand** | **1 个** | **350 token** | **62.8%，$3.81** | **63.6%，$3.00** |
+| **`pp`，同一套做法** | **1 个** | **150 token** | 还没测 | 还没测 |
+
+<sub>平均得分和每题花费。**都是论文测的，`pp` 还没跑过这几个测评！**</sub>
+
+- **规矩和专用工具只会拖后腿！** 把 Codex 的提示词和工具装回 Freehand，Terminal-Bench 4 的得分从 57.1% 掉到 54.6%，还多花 52%！
+- **写死时限就是烧钱！** 有道题要等很久。每条命令 30 秒就掐断的框架只能反复去看好了没有，一轮里看了 334 次，平均花 $42.60；Freehand 自己定好时间等着，只花 $4.27！
+- **自己管记忆更省钱！** 换成自动总结，得分基本不变，每题多花 5% 到 18%。在 `pp` 里，自动总结只是兜底。
+
+**弱一些的模型正好反过来：** Terminal-Bench 4 上，DeepSeek V4.1 Flash 配自家框架 28.9%，配 Freehand 只有 23.8%；GPT-6 Sol 是 34.9% 比 29.2%，Claude Sonnet 5.5 是 41.6% 比 34.9%。**所以请给 `pp` 配你手上最强的模型！**
+
+<sub>数字都来自 [arXiv 2612.02442](https://arxiv.org/abs/2612.02442) 第 2 版的表 1、2、7、8 和图 1、7，11 组明细在上面英文部分。这是预印本，而且是作者测自己的框架。`pp` 是独立的项目，没用 Freehand 的代码，和作者也没有关系。还有几处小差别：`pp` 的自动总结来得更早，Freehand 要等窗口满了才做；没写时限的命令给 5 分钟，不是 2 分钟；太长的输出截到 16,000 字符，不是 40,000；只用 `pp.py` 时，模型只看得到第几轮和上一次请求的 token，总数和时间要带上 `pp_ui.py` 才有。
 `pp` 自己只小测过一轮：Terminal-Bench 2 里的 21 题，DeepSeek Flash，每题一次，旧版 `pp`，做对 17 题，和 Claude Code 一样多，但花得多一些（$1.07 比 $0.88）；Codex 做对 16 题，花 $1.54。</sub>
 
 - **模型随便挑！** 三百来家 API，自己的 LiteLLM、Ollama 也行！第一次打开选好就记住，聊到一半也能 `/model` 换！
@@ -277,6 +304,6 @@ All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.p
 
 **一行装好！** `uv tool install pp50`，再敲 `pp`！没有 uv 就把 `uv tool` 换成 `pipx`！第一次打开有入场动画，选好 API 和模型，再过一遍设置，边改边看效果！以后 `uv tool upgrade pp50` 就能升级！写脚本用 `pp --json "任务"`，回答、用量、花费一行 JSON 全给你！
 
-界面都在 `pp_ui.py` 里，另外 1,944 行，用到 `rich` 和 `prompt_toolkit` 两个包。可有可无，只拿 `pp.py` 一个文件也照样能用！
+界面都在 `pp_ui.py` 里，另外 2,016 行，用到 `rich` 和 `prompt_toolkit` 两个包。可有可无，只拿 `pp.py` 一个文件也照样能用！
 
 MIT licensed.

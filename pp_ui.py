@@ -126,6 +126,9 @@ class Page:
 
     def write(self, words: str) -> None:
         words = words.replace("\033[31mKeyboardInterrupt() ", "\033[31mInterrupted")
+        if self.model and words[:1] == "\n" and words[1:]:  # pp.py starts a new line, then the model speaks
+            self.write("\n")
+            words = words[1:]
         thought = re.fullmatch("\033\\[2m(.*)\033\\[0m", words, re.S) if self.model else None
         if thought:  # pp.py prints them dim
             if not self.what:  # it said something in between
@@ -472,7 +475,8 @@ def is_order(text: str) -> bool:
     return text[0] == "!" or ALIAS.get(name, name) in COMMANDS
 
 def ask(messages: list[dict], tool_choice: str = "auto", run=pp.ask) -> dict:
-    global chat
+    global chat, edited
+    edited = []
     if tool_choice == "auto":
         while text := talk.steer():  # the model hears you now, not when all is done
             sent(text)
@@ -548,7 +552,7 @@ def nap(seconds: float) -> None:
         with talk.work():
             time.sleep(seconds)
 
-METER, EXIT = re.compile(r"\[exit (-?\d+)\] usage \[.*\]\Z"), re.compile(r"(\[exit -?\d+)[,\]]")
+METER, EXIT = re.compile(r"\[exit (-?\d+)\] turn \d+, \[.*\]\Z"), re.compile(r"(\[exit -?\d+)[,\]]")
 
 def meter(end: re.Match) -> str:
     """What the model hears after each command: how it went, how full the chat is, and what it cost so far."""
@@ -560,11 +564,70 @@ def meter(end: re.Match) -> str:
         says.append(f"{sum(u.get('total_tokens') or 0 for u in pp.usage):,} used in {len(pp.usage)} requests")
     if cost := sum(u.get("cost") or 0 for u in pp.usage):
         says.append(f"${cost:.4f}")
-    return ", ".join([*says, f"{(time.time() - talk.since) / 60:.1f} min"]) + "]"
+    says.append(f"{(time.time() - talk.since) / 60:.1f} min")
+    return ", ".join(filter(None, [*says, own_edit()])) + "]"
+
+edited, tidied = [], ""  # the chat as the model edited it in this step, and what to tell you about it
+
+def own_edit() -> str:
+    """The chat is a file that the model may edit. Say if that worked, or put the file back as it was."""
+    global edited, tidied
+    try:
+        with open(pp.CHAT.name + "/chat") as f:
+            chat = json.load(f)
+        if chat == (edited or pp.messages[1:]):
+            return ""
+        chat, calls = with_words(chat), []
+        for m in chat:  # an API takes no result without its call, and no call without its result
+            if m["role"] == "tool" and m["tool_call_id"] in calls:
+                calls.remove(m["tool_call_id"])
+            elif m["role"] == "tool":
+                raise ValueError(f"no call for the result {m['tool_call_id']}")
+            elif calls or m["role"] not in ("user", "assistant"):
+                raise ValueError(f"no result for the call {calls[0]}" if calls else f"role {m['role']}")
+            else:
+                calls = [c["id"] for c in m.get("tool_calls", [])]
+        if calls or not chat:
+            raise ValueError(f"no result for the call {calls[0]}" if calls else "nothing left")
+        less = (len(str(edited or pp.messages[1:])) - len(str(chat))) // 3000
+        tidied = f"pp made its own memory {less}K tokens shorter" if less > 0 else "pp edited its own memory"
+        edited = chat
+        says = f"your edit of the chat is in, {len(chat)} messages"
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as e:
+        chat, says = edited or pp.messages[1:], f"your edit of the chat did not work and is undone: {e!r}"
+    with open(pp.CHAT.name + "/chat", "w") as f:
+        json.dump(chat, f, indent=1)
+    return says
+
+def with_words(chat: list[dict]) -> list[dict]:
+    """Pictures the model put into its chat become like yours: a file, and words that say where it is."""
+    found = []
+    for m in chat:
+        parts = m.get("content") or ""
+        if isinstance(parts, list):
+            m["content"] = "\n\n".join(p["text"] for p in parts if p["type"] == "text")
+            for url in [p["image_url"]["url"] for p in parts if p["type"] != "text"]:
+                kind, _, data = url.partition(";base64,")
+                with tempfile.NamedTemporaryFile(suffix="." + kind.rpartition("/")[2]) as f:
+                    f.write(base64.b64decode(data, validate=True))
+                    f.flush()
+                    mark = picture(f.name) if data else ""
+                if not mark:
+                    raise ValueError("a picture is image_url: {url: data:image/png;base64,...}")
+                found.append(attach(mark))
+        elif not isinstance(parts, str):
+            raise ValueError("content is text or a list of parts")
+        else:
+            m["content"] = parts
+    chat = [m for m in chat if m["content"] or m["role"] != "user"]  # nothing but a picture was in it
+    return chat + [{"role": "user", "content": "\n\n".join(found)}] * bool(found)
 
 def bash(call: dict, run=pp.bash) -> dict:
     command = str(json.loads(call["function"]["arguments"]).get("command"))
-    (before, whole), start, result = snapshot(command), time.time(), {}
+    global tidied
+    (before, whole), start, result, tidied = snapshot(command), time.time(), {}, ""
+    if turns:
+        turns[-1]["heard"] = True
     step.append(f"You ran this, and I stopped it:\n{command}")
     try:
         with talk.work():
@@ -573,7 +636,8 @@ def bash(call: dict, run=pp.bash) -> dict:
         step[-1] = f"You ran:\n{command}\nIt printed:\n{result['content'][-3000:]}"
         return result
     finally:
-        changes = compare(before, snapshot(command)[0], start, whole)
+        changes = [c for c in compare(before, snapshot(command)[0], start, whole)
+                   if os.path.basename(pp.CHAT.name) not in c.path]  # its own memory is not a file of yours
         page.end()
         lines = [line for line in plain(result.get("content", "")).split("\n") if line.strip()]
         if lines and (end := EXIT.match(lines[-1])):  # how full the chat is, is for the model
@@ -587,6 +651,8 @@ def bash(call: dict, run=pp.bash) -> dict:
         remember(changes)
         if setting("diffs") == "shown":
             show_changes(changes)
+        if tidied:
+            note(tidied)
 
 def watch_window(done: threading.Event) -> None:
     """On Linux input() spins forever when the window closes, and then no signal reaches pp. So look from outside."""
@@ -642,10 +708,14 @@ def apart(command: list[str], **more) -> subprocess.Popen:
                 groups.remove(p.pid)
     return p
 
+NINE = ("In nine parts, with exact names and numbers: 1 goals 2 key ideas 3 files, code 4 errors, fixes "
+        "5 solved, checked 6 all I said before, limits word for word 7 to do 8 work now 9 next step. ")
+
 def shorter(focus: str = "", run=pp.compact) -> None:
     """Like Claude Code: the model also hears which files it changed last, and where the whole chat is."""
     whole = f"{CHATS}/{chat}"
-    run(focus)
+    run(NINE + focus)
+    pp.old, pp.new = [], []
     files = {path for turn in turns for path in turn["files"] if os.path.isfile(path)}
     if files:
         last = sorted(files, key=os.path.getmtime, reverse=True)[:5]
@@ -932,7 +1002,8 @@ def sent(text: str) -> None:
     page.put("\n" + paint(row))
 
 def yours(messages: list[dict]) -> list[str]:
-    said = [m["content"] for m in messages if m["role"] == "user" and not m["content"].startswith("Stopped.")]
+    said = [m["content"] for m in messages if m["role"] == "user" and not m["content"].startswith("Stopped.")
+            and m["content"] != "Undid your edit"]
     return [PICTURE.sub("", text).strip() for text in said] or ["?"]
 
 def resume(words: str) -> None:
@@ -985,7 +1056,7 @@ def rules() -> list[str]:
             found.append(tilde(file))
             with open(file, errors="replace") as f:
                 texts += f"\n\nFrom {file}:\n{f.read()}"
-    start, end, rest = SYSTEM.partition("Verify your work.")
+    start, end, rest = SYSTEM.partition("see an image_url.")
     pp.messages[0]["content"] = start + end + KNOW_YOURSELF + texts + rest
     return found + in_here
 
@@ -1875,12 +1946,13 @@ if welcome:
 def box() -> str:
     """Wait for your next message and give it to pp.py. What is for pp itself is done here."""
     global aside, going_on
-    talk.working = False
+    talk.working, pp.old, pp.new = False, [], []  # you may change the chat now, so there is no edit to undo
     page.end()
     do_later()
     if len(pp.messages) > 1:
         if pp.messages[-1]["content"] == "Stopped. Redo only if I ask." and turns:
-            heard = bool(page.said.strip() or step) or len(pp.messages) > len(turns[-1]["messages"]) + 2
+            heard = bool(page.said.strip() or step) or "heard" in turns[-1]
+            heard = heard or len(pp.messages) > len(turns[-1]["messages"]) + 2
             stopped()
             if not (heard or talk.said or talk.text):
                 unsay()
