@@ -42,12 +42,12 @@ Models got smart. So stop telling them how to work!
 <sub>Counted on 2026-12-22 from PyPI: mini-swe-agent 3.1.0, smolagents 1.26.1, AutoGen 0.7.5 (agentchat + core), Aider 0.86.2,
 LangGraph 1.3.5, OpenHands SDK 1.73.1, CrewAI 1.15.54, OpenAI Agents SDK 0.29.0. `pp` is `pp.py` on its own. Installed as `pp50`, it comes with the optional `pp_ui.py` (1,944 lines) and 6 packages. The others also do far more than `pp`.</sub>
 
-### There is a paper for that!
+### pp is Freehand, in 50 lines!
 
-Microsoft and three universities tested this idea in [Freehand](https://arxiv.org/abs/2612.02442): give the model a shell and let it decide!
+A shell, a meter, and the model decides everything else. Microsoft and three universities call that [Freehand](https://arxiv.org/abs/2612.02442), and put it to the test.
 **With the strongest models, it beat Codex, Claude Code and Gemini CLI in all 11 settings! 5.1 points higher on average, at 45% lower cost!**
 
-`pp` believes in the same thing, and does it in 50 lines!
+`pp` is built the same way:
 
 | | Claude Code | Freehand | **pp** |
 |---|---|---|---|
@@ -60,22 +60,43 @@ Microsoft and three universities tested this idea in [Freehand](https://arxiv.or
 | When the chat gets long | sums it up by itself | the model edits its own history | sums it up by itself |
 | Code | closed | 23,168 lines | **50! Or 2,085 with the looks** |
 
-<sub>Those scores are Freehand's, not `pp`'s, and `pp` is not connected to Freehand. With weaker models the paper found the opposite: there, the harness of the model's own maker won. **So give `pp` the strongest model you have!**
-Tools and tokens of Claude Code and Freehand are from the paper, those of `pp` are for `pp.py` on its own. Freehand is version 0.1.6 from PyPI, all `.py` lines, its interfaces included.</sub>
+<sub>Tools and tokens of Claude Code and Freehand are from the paper, those of `pp` are for `pp.py` on its own. Freehand is version 0.1.6 from PyPI, all `.py` lines, its interfaces included.</sub>
 
-### Our own first test!
+### What this design scores!
 
-[Terminal-Bench 2](https://www.tbench.ai), the same DeepSeek Flash model in all three, one try per task:
+The paper's own scores, averaged over five benchmarks with GPT-6-astra and Claude Opus 5.5:
 
-| 21 tasks | Solved | Cost | Tokens in | Tokens out |
-|---|---|---|---|---|
-| **pp** | **17** | $1.07 | 24.5M | 574K |
-| Claude Code | **17** | **$0.88** | **15.7M** | **485K** |
-| Codex | 16 | $1.54 | 24.4M | 972K |
+| | Score | Cost per task |
+|---|---|---|
+| **Freehand, built like `pp`** | **63.2%** | **$3.41** |
+| Pi | 59.3% | $4.59 |
+| Codex and Claude Code, each with its own model | 58.4% | $6.48 |
+| DeepSeek Harness | 57.4% | $13.31 |
+| OpenCode | 56.8% | $5.06 |
 
-**50 lines, level with Claude Code!**
+**The main difference in `pp`, summing up a long chat by itself, was tested too:** Freehand with automatic summaries scored about the same, for 5% to 18% more money!
 
-<sub>Small print, because it matters: these are the 21 of 89 tasks that all three could finish before our budget ran out, from the start of the alphabet, and only 4 of them are rated hard. With one try each, a difference of one task means nothing. `pp` cost more than Claude Code here. Run on 2026-12-22 with Harbor 0.31.0, the newest Claude Code and Codex of that day, the same limits for all, and a `pp` from before the model could set its own time limit. Cost is counted from the tokens at one price for all: $0.30 per million in, $0.006 from the cache, $1.20 out. The full run comes later.</sub>
+<details>
+<summary><b>All 11 settings, against the harness of the model's own maker</b></summary>
+
+| Benchmark | Model | Its maker's harness | Score | Cost | Freehand | Cost |
+|---|---|---|---|---|---|---|
+| Terminal-Bench 4 | GPT-6-astra | Codex | 54.6 | $6.13 | **57.1** | **$3.34** |
+| Terminal-Bench 4 | Claude Opus 5.5 | Claude Code | 54.9 | $4.91 | **61.9** | **$3.38** |
+| Terminal-Bench 4 | Gemini 4 Carbon | Gemini CLI | 49.5 | $13.72 | **57.1** | **$8.76** |
+| Terminal-Bench Science | GPT-6-astra | Codex | 58.1 | $12.99 | **63.8** | **$8.54** |
+| Terminal-Bench Science | Claude Opus 5.5 | Claude Code | 54.3 | $12.86 | **55.2** | **$8.16** |
+| Agents' Last Exam | GPT-6-astra | Codex | 63.6 | $4.64 | **67.5** | **$2.06** |
+| Agents' Last Exam | Claude Opus 5.5 | Claude Code | 62.2 | $2.29 | **66.5** | **$1.20** |
+| OSWorld 2.1 | GPT-6-astra | Codex | 68.3 | $15.33 | **76.2** | **$4.51** |
+| OSWorld 2.1 | Claude Opus 5.5 | Claude Code | 74.9 | $4.47 | **80.1** | **$2.09** |
+| AutomationBench | GPT-6-astra | Codex | 44.8 | $0.89 | **49.5** | **$0.61** |
+| AutomationBench | Claude Opus 5.5 | Claude Code | 47.9 | $0.27 | **54.4** | **$0.19** |
+
+</details>
+
+<sub>**These scores are Freehand's, not `pp`'s:** `pp` has not run these benchmarks, and is a project of its own, not connected to the authors. Source: [arXiv 2612.02442](https://arxiv.org/abs/2612.02442), tables 2 and 7, figure 3. The summaries were tested on two of the benchmarks, with GPT-6-astra.
+With weaker models the paper found the opposite: there, the harness of the model's own maker won. **So give `pp` the strongest model you have!**</sub>
 
 ## Let's get started!
 
@@ -186,7 +207,7 @@ All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.p
 - For macOS and Linux, and on Windows inside WSL. Not for Windows itself.
 - Your keys, your chats and what you type are plain text in `~/.pp`, for your user only.
 - Your rules go to the model you chose. The start shows which files.
-- The only benchmark so far is a small one, [21 tasks](#our-own-first-test).
+- `pp` itself has only had a small test: 21 tasks of Terminal-Bench 2 with DeepSeek Flash, one try each, an older `pp`. It solved 17, like Claude Code, but cost more: $1.07 against $0.88. Codex solved 16 for $1.54.
 
 <details>
 <summary><b>All the details</b></summary>
@@ -214,7 +235,7 @@ All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.p
 
 **模型能力拉到最满，给模型的限制降到最少！** 没有规划器，没有路由，没有规则手册，没有步数上限，也不弹权限确认。给它一个 shell 和你的任务，剩下的让模型自己决定！
 
-**这套理念有论文撑腰！** 微软和三所高校的 [Freehand](https://arxiv.org/abs/2612.02442) 也是只给模型一个 shell，其余全放手：用最强的几个模型，11 组对比全部赢过 Codex、Claude Code、Gemini CLI，平均高 5.1 分，还便宜 45%！`pp` 信的是同一件事，只用 50 行！
+**`pp` 就是 50 行的 Freehand！** 给模型一个 shell、一块用量表，其余全让它自己定：微软和三所高校把这套做法叫 [Freehand](https://arxiv.org/abs/2612.02442)，还认真测了一遍。用最强的几个模型，11 组对比全部赢过 Codex、Claude Code、Gemini CLI，平均高 5.1 分，还便宜 45%！`pp` 也是这么做的：
 
 | | Claude Code | Freehand | **pp** |
 |---|---|---|---|
@@ -227,19 +248,20 @@ All of this lives in [`pp_ui.py`](https://github.com/hllqkb/pp/blob/main/pp_ui.p
 | 聊长了 | 自动总结 | 模型自己删改历史 | 自动总结 |
 | 代码 | 不开源 | 23,168 行 | **50 行！带界面 2,085 行** |
 
-<sub>上面的成绩是 Freehand 的，不是 `pp` 的，两者也没有关系。论文里换成弱一些的模型，结果正好反过来，是模型自家的框架赢，所以**请给 `pp` 配你手上最强的模型！**</sub>
+**这套做法能跑多少分？** 论文里的成绩，GPT-6-astra 和 Claude Opus 5.5 跑五个测评的平均：
 
-**我们自己也先测了一轮！** [Terminal-Bench 2](https://www.tbench.ai)，三家用同一个 DeepSeek Flash 模型，每题只跑一次：
+| | 得分 | 每题花费 |
+|---|---|---|
+| **Freehand，和 `pp` 同一套做法** | **63.2%** | **$3.41** |
+| Pi | 59.3% | $4.59 |
+| Codex 和 Claude Code，各配自家模型 | 58.4% | $6.48 |
+| DeepSeek Harness | 57.4% | $13.31 |
+| OpenCode | 56.8% | $5.06 |
 
-| 21 道题 | 做对 | 花费 | 输入 token | 输出 token |
-|---|---|---|---|---|
-| **pp** | **17** | $1.07 | 24.5M | 574K |
-| Claude Code | **17** | **$0.88** | **15.7M** | **485K** |
-| Codex | 16 | $1.54 | 24.4M | 972K |
+**`pp` 主要的不同是聊长了自动总结，这个论文也测了：** Freehand 换成自动总结，得分基本不变，只多花 5% 到 18%！
 
-**50 行，和 Claude Code 打平！**
-
-<sub>说清楚：全部 89 题里，预算用完前三家都跑完的只有这 21 题，其中难题只有 4 道；每题只跑一次，差一题不说明问题；`pp` 这次比 Claude Code 花得多。2026-12-22 跑的，用的是模型还不能自己定时限的旧版 `pp`，花费按同一套单价从 token 算出来。完整的以后再跑。</sub>
+<sub>**这些成绩是 Freehand 的，不是 `pp` 跑出来的：** `pp` 还没跑过这几个测评，和论文作者也没有关系。数字来自 [arXiv 2612.02442](https://arxiv.org/abs/2612.02442) 的表 2、表 7 和图 3，11 组明细在上面英文部分；自动总结只在其中两个测评上用 GPT-6-astra 测过。论文里换成弱一些的模型，结果正好反过来，是模型自家的框架赢，所以**请给 `pp` 配你手上最强的模型！**
+`pp` 自己只小测过一轮：Terminal-Bench 2 里的 21 题，DeepSeek Flash，每题一次，旧版 `pp`，做对 17 题，和 Claude Code 一样多，但花得多一些（$1.07 比 $0.88）；Codex 做对 16 题，花 $1.54。</sub>
 
 - **模型随便挑！** 三百来家 API，自己的 LiteLLM、Ollama 也行！第一次打开选好就记住，聊到一半也能 `/model` 换！
 - **它干活，你打字！** 输入框一直在，随时插话，下一步就听到！等不及按 `esc` 马上送出，说错了按上键收回！
