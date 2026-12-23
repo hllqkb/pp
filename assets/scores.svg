@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 496" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Helvetica,Arial,sans-serif" role="img" aria-label="Freehand, the design of pp: 63.2% at $3.41 per task. Pi 59.3% at $4.59, Codex and Claude Code 58.4% at $6.48, DeepSeek Harness 57.4% at $13.31, OpenCode 56.8% at $5.06">
+<rect x=".5" y=".5" width="999" height="495" rx="14" fill="#f6f1e7" stroke="#ddd3c2"/>
+<text x="36.0" y="52.0" font-size="26" fill="#22201c" font-weight="700">The thinnest harness wins! At the lowest price!</text>
+<text x="36.0" y="80.0" font-size="15" fill="#6b665c">Mean of five benchmarks with GPT-6-astra and Claude Opus 5.5, all harnesses with the same models</text>
+<text x="262.0" y="136.0" font-size="13" fill="#6b665c" font-weight="700" text-anchor="end">Tools</text>
+<text x="400.0" y="120.0" font-size="13" fill="#6b665c" font-weight="700" text-anchor="end">Tokens</text>
+<text x="400.0" y="136.0" font-size="13" fill="#6b665c" font-weight="700" text-anchor="end">before your task</text>
+<text x="440.0" y="136.0" font-size="13" fill="#6b665c" font-weight="700">Score</text>
+<text x="720.0" y="136.0" font-size="13" fill="#6b665c" font-weight="700">Cost per task</text>
+<line x1="36" x2="964" y1="148" y2="148" stroke="#ddd3c2"/>
+<rect x="24" y="157" width="952" height="52" rx="8" fill="#b5432f" fill-opacity=".09"/>
+<text x="36.0" y="180.0" font-size="17" fill="#22201c" font-weight="700">Freehand</text>
+<text x="36.0" y="198.0" font-size="12.5" fill="#b5432f" font-weight="700">the design of pp</text>
+<text x="262.0" y="188.0" font-size="17" fill="#22201c" font-weight="700" text-anchor="end">1</text>
+<text x="400.0" y="188.0" font-size="17" fill="#22201c" font-weight="700" text-anchor="end">350</text>
+<path d="M440 172h176.0a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-176.0z" fill="#b5432f"/>
+<text x="629.0" y="188.0" font-size="18" fill="#22201c" font-weight="700">63.2%</text>
+<path d="M720 172h39.6a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-39.6z" fill="#b5432f"/>
+<text x="772.6" y="188.0" font-size="18" fill="#22201c" font-weight="700">$3.41</text>
+<text x="36.0" y="244.0" font-size="16" fill="#22201c">Pi</text>
+<text x="262.0" y="244.0" font-size="15" fill="#22201c" text-anchor="end">4</text>
+<text x="400.0" y="244.0" font-size="15" fill="#22201c" text-anchor="end">1,200</text>
+<path d="M440 228h164.9a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-164.9z" fill="#b9ad97"/>
+<text x="617.9" y="244.0" font-size="15" fill="#22201c">59.3%</text>
+<path d="M720 228h54.6a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-54.6z" fill="#b9ad97"/>
+<text x="787.6" y="244.0" font-size="15" fill="#22201c">$4.59</text>
+<text x="36.0" y="292.0" font-size="16" fill="#22201c">Codex, Claude Code</text>
+<text x="36.0" y="310.0" font-size="12.5" fill="#6b665c">each with its own model</text>
+<text x="262.0" y="300.0" font-size="15" fill="#22201c" text-anchor="end">23 / 22</text>
+<text x="400.0" y="300.0" font-size="15" fill="#22201c" text-anchor="end">15,100 / 8,500</text>
+<path d="M440 284h162.3a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-162.3z" fill="#b9ad97"/>
+<text x="615.3" y="300.0" font-size="15" fill="#22201c">58.4%</text>
+<path d="M720 284h78.8a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-78.8z" fill="#b9ad97"/>
+<text x="811.8" y="300.0" font-size="15" fill="#22201c">$6.48</text>
+<text x="36.0" y="356.0" font-size="16" fill="#22201c">DeepSeek Harness</text>
+<text x="262.0" y="356.0" font-size="15" fill="#22201c" text-anchor="end">34</text>
+<text x="400.0" y="356.0" font-size="15" fill="#22201c" text-anchor="end">6,500</text>
+<path d="M440 340h159.5a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-159.5z" fill="#b9ad97"/>
+<text x="612.5" y="356.0" font-size="15" fill="#22201c">57.4%</text>
+<path d="M720 340h166.0a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-166.0z" fill="#b9ad97"/>
+<text x="899.0" y="356.0" font-size="15" fill="#22201c">$13.31</text>
+<text x="36.0" y="412.0" font-size="16" fill="#22201c">OpenCode</text>
+<text x="262.0" y="412.0" font-size="15" fill="#22201c" text-anchor="end">10</text>
+<text x="400.0" y="412.0" font-size="15" fill="#22201c" text-anchor="end">5,200</text>
+<path d="M440 396h157.8a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-157.8z" fill="#b9ad97"/>
+<text x="610.8" y="412.0" font-size="15" fill="#22201c">56.8%</text>
+<path d="M720 396h60.6a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-60.6z" fill="#b9ad97"/>
+<text x="793.6" y="412.0" font-size="15" fill="#22201c">$5.06</text>
+<text x="36.0" y="474.0" font-size="12.5" fill="#6b665c">Measured by the Freehand paper: arXiv 2612.02442, version 2, table 1 and figure 3. Bars start at zero.</text>
+</svg>

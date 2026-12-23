@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 496" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Helvetica,Arial,sans-serif" role="img" aria-label="Freehand，pp 的同款做法：63.2%，每题 $3.41。Pi 59.3%，$4.59；Codex 和 Claude Code 58.4%，$6.48；DeepSeek Harness 57.4%，$13.31；OpenCode 56.8%，$5.06">
+<rect x=".5" y=".5" width="999" height="495" rx="14" fill="#f6f1e7" stroke="#ddd3c2"/>
+<text x="36.0" y="52.0" font-size="26" fill="#22201c" font-weight="700">最薄的框架，得分最高！还最便宜！</text>
+<text x="36.0" y="80.0" font-size="15" fill="#6b665c">五个测评的平均，模型是 GPT-6-astra 和 Claude Opus 5.5，各家用的模型一样</text>
+<text x="262.0" y="136.0" font-size="13" fill="#6b665c" font-weight="700" text-anchor="end">工具数</text>
+<text x="400.0" y="136.0" font-size="13" fill="#6b665c" font-weight="700" text-anchor="end">开口前先占的 token</text>
+<text x="440.0" y="136.0" font-size="13" fill="#6b665c" font-weight="700">得分</text>
+<text x="720.0" y="136.0" font-size="13" fill="#6b665c" font-weight="700">每题花费</text>
+<line x1="36" x2="964" y1="148" y2="148" stroke="#ddd3c2"/>
+<rect x="24" y="157" width="952" height="52" rx="8" fill="#b5432f" fill-opacity=".09"/>
+<text x="36.0" y="180.0" font-size="17" fill="#22201c" font-weight="700">Freehand</text>
+<text x="36.0" y="198.0" font-size="12.5" fill="#b5432f" font-weight="700">pp 的同款做法</text>
+<text x="262.0" y="188.0" font-size="17" fill="#22201c" font-weight="700" text-anchor="end">1</text>
+<text x="400.0" y="188.0" font-size="17" fill="#22201c" font-weight="700" text-anchor="end">350</text>
+<path d="M440 172h176.0a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-176.0z" fill="#b5432f"/>
+<text x="629.0" y="188.0" font-size="18" fill="#22201c" font-weight="700">63.2%</text>
+<path d="M720 172h39.6a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-39.6z" fill="#b5432f"/>
+<text x="772.6" y="188.0" font-size="18" fill="#22201c" font-weight="700">$3.41</text>
+<text x="36.0" y="244.0" font-size="16" fill="#22201c">Pi</text>
+<text x="262.0" y="244.0" font-size="15" fill="#22201c" text-anchor="end">4</text>
+<text x="400.0" y="244.0" font-size="15" fill="#22201c" text-anchor="end">1,200</text>
+<path d="M440 228h164.9a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-164.9z" fill="#b9ad97"/>
+<text x="617.9" y="244.0" font-size="15" fill="#22201c">59.3%</text>
+<path d="M720 228h54.6a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-54.6z" fill="#b9ad97"/>
+<text x="787.6" y="244.0" font-size="15" fill="#22201c">$4.59</text>
+<text x="36.0" y="292.0" font-size="16" fill="#22201c">Codex, Claude Code</text>
+<text x="36.0" y="310.0" font-size="12.5" fill="#6b665c">各配自家模型</text>
+<text x="262.0" y="300.0" font-size="15" fill="#22201c" text-anchor="end">23 / 22</text>
+<text x="400.0" y="300.0" font-size="15" fill="#22201c" text-anchor="end">15,100 / 8,500</text>
+<path d="M440 284h162.3a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-162.3z" fill="#b9ad97"/>
+<text x="615.3" y="300.0" font-size="15" fill="#22201c">58.4%</text>
+<path d="M720 284h78.8a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-78.8z" fill="#b9ad97"/>
+<text x="811.8" y="300.0" font-size="15" fill="#22201c">$6.48</text>
+<text x="36.0" y="356.0" font-size="16" fill="#22201c">DeepSeek Harness</text>
+<text x="262.0" y="356.0" font-size="15" fill="#22201c" text-anchor="end">34</text>
+<text x="400.0" y="356.0" font-size="15" fill="#22201c" text-anchor="end">6,500</text>
+<path d="M440 340h159.5a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-159.5z" fill="#b9ad97"/>
+<text x="612.5" y="356.0" font-size="15" fill="#22201c">57.4%</text>
+<path d="M720 340h166.0a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-166.0z" fill="#b9ad97"/>
+<text x="899.0" y="356.0" font-size="15" fill="#22201c">$13.31</text>
+<text x="36.0" y="412.0" font-size="16" fill="#22201c">OpenCode</text>
+<text x="262.0" y="412.0" font-size="15" fill="#22201c" text-anchor="end">10</text>
+<text x="400.0" y="412.0" font-size="15" fill="#22201c" text-anchor="end">5,200</text>
+<path d="M440 396h157.8a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-157.8z" fill="#b9ad97"/>
+<text x="610.8" y="412.0" font-size="15" fill="#22201c">56.8%</text>
+<path d="M720 396h60.6a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-60.6z" fill="#b9ad97"/>
+<text x="793.6" y="412.0" font-size="15" fill="#22201c">$5.06</text>
+<text x="36.0" y="474.0" font-size="12.5" fill="#6b665c">Freehand 论文实测：arXiv 2612.02442 第 2 版，表 1 和图 3。条形从零画起。</text>
+</svg>
